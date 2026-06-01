@@ -1,0 +1,18 @@
+Metadata-Version: 2.4
+Name: GPDiff
+Version: 1.0.0
+Summary: A package for Gaussian Process differentiation
+Home-page: https://github.com/cuh113/GPDiff/tree/JOSS
+Author: Yoon Gyu Lee
+Author-email: cuh113@gmail.com
+License: MIT
+Requires-Dist: numpy
+Requires-Dist: jax
+Requires-Dist: scipy
+Requires-Dist: optax
+Dynamic: author
+Dynamic: author-email
+Dynamic: home-page
+Dynamic: license
+Dynamic: requires-dist
+Dynamic: summary
