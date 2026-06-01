@@ -2,7 +2,7 @@
 
 Welcome to Github repository for GPDiff.
 
-<p><img align="right" width="480" src="./figs/GPDiff_logo_white.png">
+<p><img align="right" width="480" src="./figures/GPDiff_logo_white.png">
 
 ## <p style="text-align: center"> Implementation of Gaussian Process Regression(GPR) with JAX <p>
 
