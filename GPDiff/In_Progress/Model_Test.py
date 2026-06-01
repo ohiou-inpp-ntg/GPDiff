@@ -1,0 +1,749 @@
+"""Import requirements for the GPModel"""
+
+from GPDiff.Kernels_Test import *
+from GPDiff.ParamsSet import *
+from GPDiff.Priors import *
+
+
+"""Import JAX"""
+
+import jax.numpy as jnp
+import jax
+from jax import grad, jit, vmap
+from jax import value_and_grad
+from jax import random
+from jax import config
+from jax import lax
+from jax.scipy.optimize import minimize
+from functools import partial
+from typing import Tuple, Any
+
+"""For 64 bit calculation"""
+
+config.update("jax_enable_x64", True)
+
+"""Import EMCEE for MCMC"""
+
+import emcee
+import sys
+
+"""Import sympy"""
+
+from sympy import Derivative, symbols, sympify
+from sympy import lambdify
+
+
+class GPModel_Test:
+    """Executing GP Fitting with Optimizers and MCMC Sampling for GP Parameters
+    
+    
+    """
+    
+    """State instance variables
+    
+    variables:
+    
+    :var _n: jnp.int64 -- The dimension of the model
+    :var _kernel: Kernel -- The kernel of the model
+    :var _prior_info: Prior -- The prior of the model
+    :var _mean_params: NamedTuple  -- The coefficients for bases of the mean function
+    :var _basis_fit: jnp.ndarray (should be one dimension) -- The basis for the mean function
+    
+    """
+    
+    _n: jnp.int64
+    _mean_kernel: Kernel
+    _cov_kernel: Kernel
+    _mean_prior_info : PyTreeNode
+    _cov_prior_info : PyTreeNode
+    _mean_params: NamedTuple
+    _basis_fit: NamedTuple
+
+    const = 1.0 / jnp.sqrt(2.0 * jnp.pi)
+    
+    def __init__(self, n, mean_kernel, cov_kernel, mean_params, basis_fit):
+        """Initialize the model with the given arguments"""
+        self._n = n
+        self._mean_kernel = mean_kernel
+        self._cov_kernel = cov_kernel
+        self._mean_params = mean_params 
+        self._basis_fit = basis_fit
+        self._mean_function = [lambda x : x * 0]
+        self._jit_vgLH = jit(value_and_grad(self.minuslogLH, 0))
+        self._jit_vgPS = jit(value_and_grad(self.minuslogPS, 0))
+
+        
+    """Getters and Setters for the instance variables"""
+        
+    @property
+    def n(self):
+        return self._n
+    
+    @n.setter
+    def n(self, n_value):
+        self._n = n_value
+        
+    @property
+    def mean_kernel(self):
+        return self._mean_kernel
+    
+    @property
+    def cov_kernel(self):
+        return self._cov_kernel
+    
+    @property
+    def mean_params(self):
+        return self._mean_params
+    
+    @property
+    def basis_fit(self):
+        return self._basis_fit
+    
+    @property
+    def mean_function(self):
+        return self._mean_function    
+    
+    @mean_kernel.setter
+    def mean_kernel(self, mean_kernel_value):
+        self._mean_kernel = mean_kernel_value
+    
+    @cov_kernel.setter
+    def cov_kernel(self, cov_kernel_value):
+        self._cov_kernel = cov_kernel_value
+        
+    @mean_params.setter
+    def mean_params(self, mean_params_value):
+        self._mean_params = mean_params_value
+        
+    @basis_fit.setter
+    def basis_fit(self, basis_fit_value):
+        self._basis_fit = basis_fit_value
+        
+    @mean_function.setter
+    def mean_function(self, mean_function_value):
+        self._mean_function = mean_function_value    
+    
+    @partial(jit, static_argnames=['self'])
+    def Calc_Ks_mean(self, params : PyTreeNode, X : jnp.ndarray):
+        """Calculate K with given kernel expression and X"""
+        K = self._mean_kernel.kernel_sameX(params, X)
+        Ks = jnp.squeeze(K)
+        return Ks
+    
+    @partial(jit, static_argnames=['self'])
+    def Calc_Kstars_mean(self, params : PyTreeNode, X : jnp.ndarray, Xstar : jnp.ndarray):
+        """Calculate K with given kernel expression and X and Xstar"""
+        Kstar = self._mean_kernel.kernel_diffX(params, X, Xstar)
+        Kstars = jnp.squeeze(Kstar)
+        return Kstars
+    
+    @partial(jit, static_argnames=['self'])
+    def Calc_Ks_cov(self, params : PyTreeNode, X : jnp.ndarray):
+        """Calculate K with given kernel expression and X"""
+        K = self._cov_kernel.kernel_sameX(params, X)
+        Ks = jnp.squeeze(K)
+        return Ks
+    
+    @partial(jit, static_argnames=['self'])
+    def Calc_Kstars_cov(self, params : PyTreeNode, X : jnp.ndarray, Xstar : jnp.ndarray):
+        """Calculate K with given kernel expression and X and Xstar"""
+        Kstar = self._cov_kernel.kernel_diffX(params, X, Xstar)
+        Kstars = jnp.squeeze(Kstar)
+        return Kstars
+    
+    @partial(jit, static_argnames=['self'])
+    def Calc_L(self, Ks : jnp.ndarray, cov : jnp.ndarray, epsilon_M : jnp.ndarray):
+        """Calculate L by cholesky decomposition"""
+        return jnp.linalg.cholesky(Ks + cov + epsilon_M)
+        #return jnp.linalg.cholesky(Ks + epsilon_M)
+    
+    
+    @partial(jit, static_argnames=['self'])
+    def Calc_alpha(self, L : jnp.ndarray, y : jnp.ndarray):
+        """Calculate α by cholesky decomposition"""
+        return jnp.linalg.solve(L.T, jnp.linalg.solve(L, y))
+    
+    @partial(jit, static_argnames=['self'])
+    def Calc_v(self, L : jnp.ndarray, Kstars : jnp.ndarray):
+        """Calculate v"""
+        return jnp.linalg.solve(L, Kstars)
+    
+    @partial(jit, static_argnames=['self'])
+    def Calc_mean(self, Kstars : jnp.ndarray, alpha : jnp.ndarray):
+        """Calculate mean"""
+        return jnp.dot(Kstars.T, alpha)
+    
+    @partial(jit, static_argnames=['self'])
+    def Calc_Sig(self, K2stars : jnp.ndarray, v : jnp.ndarray):
+        """Calculate variance"""
+        return K2stars - jnp.dot(v.T, v)
+    
+    @partial(jit, static_argnames=['self'])
+    def Calc_stddev(self, Sig : jnp.ndarray):
+        """Calculate standard deviation"""
+        return jnp.sqrt(jnp.diag(Sig))
+    
+    @partial(jit, static_argnames=['self'])
+    def Predict_Mean_Variance(self, mean_params : PyTreeNode, cov_params : PyTreeNode, cov : jnp.ndarray, epsilon : jnp.float64, Xstar : jnp.ndarray, X : jnp.ndarray, y : jnp.ndarray):
+        """Predict mean and variance with the given X, y and Xstar
+        
+        Keyword arguments:
+        
+        :param params: Params -- The hyperparameters for GP
+        :param cov: jnp.ndarray -- The covariance matrix of the given dataset; shape = (m, m)
+        :param epsilon: jnp.float64 -- The numerical artifact to resolve the nan error in cholesky decomposition when it is needed. (would be multiplied with identity matrix)
+        :param Xstar: jnp.ndarray -- X of the prediction; shape = (p, n)
+        :param X: jnp.ndarray -- X of the dataset; shape = (m, n)
+        :param y: jnp.ndarray -- y of the dataset; shape = (m, )
+        
+        Returns:
+        
+        :return mu_pos: -- means at Xstar; shape = (p, )
+        :return s: -- standard deviations at Xstar; shape = (p, )
+        :return Sig: -- covariances at Xstar; shape = (p, p)
+        """
+        
+        order = np.zeros((1, self._n), np.int64)
+        order = tuple(map(tuple, order))
+        self.mean_function_expression_nD(order)
+        
+        Ks_mean = self.Calc_Ks_mean(mean_params, X)
+        epsilon_M = epsilon * jnp.eye(cov.shape[0])
+        L_mean = self.Calc_L(Ks_mean, cov, epsilon_M)
+        tup_X = make_tuple(self._n, X)
+        y_edited = jnp.array(y - self._mean_function[0](*tup_X).reshape(y.shape))
+        alpha_mean = self.Calc_alpha(L_mean, y_edited)
+        
+        Kstars_mean = self.Calc_Kstars_mean(mean_params, X, Xstar)
+        v_mean = self.Calc_v(L_mean, Kstars_mean)
+        
+        tup_Xstar = make_tuple(self._n, Xstar)
+        mu_pos = self.Calc_mean(Kstars_mean, alpha_mean) + self._mean_function[0](*tup_Xstar).reshape(Xstar.shape[0])
+        
+        """
+        Ks_cov = self.Calc_Ks_cov(cov_params, X)
+        Kstars_cov = self.Calc_Kstars_cov(cov_params, X, Xstar)
+        L_cov = self.Calc_L(Ks_cov, 0.0 * jnp.eye(cov.shape[0]), epsilon_M)
+        v_cov = self.Calc_v(L_cov, Kstars_cov)
+        
+        K2stars_cov = self.Calc_Ks_cov(cov_params, Xstar)
+        Sig = self.Calc_Sig(K2stars_cov, v_cov)
+        s = self.Calc_stddev(Sig)
+        """
+        
+        Sig = K2stars_cov = self.Calc_Ks_cov(cov_params, Xstar)
+        s = self.Calc_stddev(Sig)
+        
+        return mu_pos, s, Sig
+    
+    def Predict_Derivative_Mean_Variance_nD(self, mean_params : PyTreeNode, cov_params : PyTreeNode, cov : jnp.ndarray, epsilon : jnp.float64, Xstar : jnp.ndarray, X : jnp.ndarray, y : jnp.ndarray, order : Tuple[Tuple[int,...], ...]):
+        """Predict mean and variance of the derivatives with the given X, y and Xstar in nD case
+        
+        Keyword arguments:
+        
+        :param params: Params -- The hyperparameters for GP
+        :param cov: jnp.ndarray -- The covariance matrix of the given dataset; shape = (m, m)
+        :param epsilon: jnp.float64 -- The numerical artifact to resolve the nan error in cholesky decomposition when it is needed. (would be multiplied with identity matrix)
+        :param Xstar: jnp.ndarray -- X of the prediction; shape = (p, n)
+        :param X: jnp.ndarray -- X of the dataset; shape = (m, n)
+        :param y: jnp.ndarray -- y of the dataset; shape = (m, )
+        :param order: Tuple[Tuple[int,...], ...] -- derivative information, shape = (number_of_derivatives, n))
+        
+        Returns:
+        
+        :return mu_pos: -- means at Xstar; shape = (p, number_of_derivatives)
+        :return s: -- standard deviations at Xstar; shape = (p, number_of_derivatives)
+        :return Sig: -- covariances at Xstar; shape = (p * number_of_derivatives, p * number_of_derivatives)
+        """
+        
+        self.mean_function_expression_nD(order)
+        
+        Ks_mean = self.Calc_Ks_mean(mean_params, X)
+        epsilon_M = epsilon * jnp.eye(cov.shape[0])
+        L_mean = self.Calc_L(Ks_mean, cov, epsilon_M)
+        tup_X = make_tuple(self._n, X)
+        y_edited = jnp.array(y - self._mean_function[0](*tup_X).reshape(y.shape))
+        alpha_mean = self.Calc_alpha(L_mean, y_edited)
+
+        Kstar_mean = self._mean_kernel.kernel_diffX_derivative_2(mean_params, X, Xstar, order)
+        Kstars_mean = jnp.squeeze(Kstar_mean)
+        v_mean = self.Calc_v(L_mean, Kstars_mean)
+        mu_pos = self.Calc_mean(Kstars_mean, alpha_mean)
+        
+        tup_Xstar = make_tuple(self._n, Xstar)
+        
+        add = self._mean_function[0](*tup_Xstar).reshape(Xstar.shape[0])
+        for i in range(1, len(order)):
+            add = jnp.concatenate((add, self._mean_function[i](*tup_Xstar).reshape(Xstar.shape[0])), axis = 0)
+
+        mu_pos += add
+        
+        orderm = np.zeros((len(order), len(order), self._n + self._n), np.int64)
+        for i in range(len(order)):
+            for j in range(len(order)):
+                for k in range(self._n):
+                    orderm[i, j, k] = order[i][k]
+                    orderm[i, j, k + self._n] = order[j][k]
+        orderm = tuple(map(lambda x: tuple(map(tuple, x)), orderm))
+        
+        """
+        
+        Ks_cov = self.Calc_Ks_cov(cov_params, X)
+        Kstars_cov = self.Calc_Kstars_mean(cov_params, X, Xstar)
+        L_cov = self.Calc_L(Ks_cov, 0.0 * jnp.eye(cov.shape[0]), epsilon_M)
+        v_cov = self.Calc_v(L_cov, Kstars_cov)
+        
+        K2star_cov = self._cov_kernel.kernel_sameX_derivative(cov_params, Xstar, orderm)
+        K2stars_cov = jnp.squeeze(K2star_cov)
+        Sig = self.Calc_Sig(K2stars_cov, v_cov)
+        s = self.Calc_stddev(Sig)
+        """
+        
+        Sig = K2stars_cov = jnp.squeeze(self._cov_kernel.kernel_sameX_derivative(cov_params, Xstar, orderm))
+        s = self.Calc_stddev(Sig)
+        
+        return jnp.reshape(mu_pos, (Xstar.shape[0], len(order)), order='F'), jnp.reshape(s, (Xstar.shape[0], len(order)), order='F'), Sig
+    
+    def Print_Mean_Function(self, Xstar : jnp.ndarray, order : Tuple[Tuple[int,...], ...]):
+        """Print Mean_Function
+        
+        Keyword arguments:
+        
+        :param Xstar: jnp.ndarray -- X of the prediction; shape = (p, n)
+        :param order: Tuple[Tuple[int,...], ...] -- derivative information, shape = (number_of_derivatives, n))
+        
+        Returns:
+        
+        :return mu_pos: -- means at Xstar; shape = (p, number_of_derivatives)
+        """
+        
+        self.mean_function_expression_nD(order)
+        
+        tup_Xstar = make_tuple(self._n, Xstar)
+        
+        add = self._mean_function[0](*tup_Xstar).reshape(Xstar.shape[0])
+        for i in range(1, len(order)):
+            add = jnp.concatenate((add, self._mean_function[i](*tup_Xstar).reshape(Xstar.shape[0])), axis = 0)
+
+        mu_pos = add
+
+        return jnp.reshape(mu_pos, (Xstar.shape[0], len(order)), order='F')
+    
+    @partial(jit, static_argnames=['self'])
+    def minuslogLH(self, params : PyTreeNode, cov : jnp.ndarray, epsilon_M : jnp.ndarray, X : jnp.ndarray, y_edited : jnp.ndarray) -> jnp.ndarray:
+        """Calculate minus of the log likelihood of the GP model with given parameters.
+        
+        Keyword arguments:
+        
+        :param params: Params -- The hyperparameters for GP
+        :param cov: jnp.ndarray -- The covariance matrix of the given dataset; shape = (m, m)
+        :param epsilon_M: jnp.ndarray -- The numerical artifact matrix to resolve the nan error in cholesky decomposition when it is needed.
+        :param X: jnp.ndarray -- X of the dataset; shape = (m, n)
+        :param y_edited: jnp.ndarray -- y_edited of the dataset; shape = (m, )
+        
+        Returns:
+        
+        Log likelihood of the model
+        """
+        
+        Ks = self.Calc_Ks_mean(params, X)
+        L = self.Calc_L(Ks, cov, epsilon_M)
+        
+        alpha = self.Calc_alpha(L, y_edited)
+        
+        Kstar = self._mean_kernel.kernel_sameX(params, X)
+        Kstars = jnp.squeeze(Kstar)
+        v = self.Calc_v(L, Kstars)
+
+        Sig = self.Calc_Sig(Kstars, v)
+
+        return 0.5 * jnp.dot(y_edited.T, alpha) + jnp.sum(jnp.log(jnp.diag(L))) + 0.5 * X.shape[0] * jnp.log(2.0 * jnp.pi)
+    
+    @partial(jit, static_argnames=['self'])
+    def minuslogPS(self, params : PyTreeNode, cov : jnp.ndarray, epsilon_M : jnp.ndarray, X : jnp.ndarray, y_edited : jnp.ndarray, prior_coeff = 1.0) -> jnp.ndarray:
+        """Calculate minus of the log Posterior of the GP model with given parameters and given priors."""
+        
+        log_prior_val = self._mean_kernel.log_prior(params)
+
+        return self.minuslogLH(params, cov, epsilon_M, X, y_edited) - prior_coeff * log_prior_val
+    
+    def get_step_LH(self, step, opt_state, cov : jnp.ndarray, epsilon_M : jnp.ndarray, X: jnp.ndarray, y_edited : jnp.ndarray):
+        """Update the parameter with the optimizer by automatic differentiation feature. (minuslogLH)"""
+        #loss, grads = value_and_grad(minuslogLH)(params, y, alpha, L, n)
+        params = self.get_params(opt_state)
+        
+        #loss, grads = jit(value_and_grad(self.minuslogLH, 0))(params, SM, epsilon_M, X, y_edited)
+        loss, grads = self._jit_vgLH(params, cov, epsilon_M, X, y_edited)
+
+        opt_state = self.opt_update(step, grads, opt_state)
+        
+        return loss, opt_state, grads
+
+    def get_step_PS(self, step, opt_state, cov : jnp.ndarray, epsilon_M : jnp.ndarray, X: jnp.ndarray, y_edited : jnp.ndarray, prior_coeff = 1.0):
+        """Update the parameter with the optimizer by automatic differentiation feature. (minuslogPS)"""
+        #loss, grads = value_and_grad(minuslogLH)(params, y, alpha, L, n)
+        params = self.get_params(opt_state)
+        
+        #loss, grads = jit(value_and_grad(self.minuslogPS, 0))(params, SM, epsilon_M, X, y_edited, prior_coeff)
+        loss, grads = self._jit_vgPS(params, cov, epsilon_M, X, y_edited, prior_coeff)
+
+        opt_state = self.opt_update(step, grads, opt_state)
+        
+        return loss, opt_state, grads
+    
+    def get_train_LH(self, opt_init, opt_update, get_params, init_params : PyTreeNode, num_steps : jnp.int64, num_steps_confirm : jnp.int64, cov : jnp.ndarray, epsilon : jnp.float64, X : jnp.ndarray, y : jnp.ndarray, print_grad = False):
+        """Train the GP model with the Maximum Likelihood Estimation(MLE). (minuslogLH)
+        
+        Keyword arguments:
+        
+        :param opt_init: -- The function from optimizers
+        :param opt_update: -- The function from optimizers
+        :param get_params: -- The function from optimizers
+        :param init_params: Params -- The initial hyperparameters for GP
+        :param num_steps: jnp.int64 -- How much iteration for optimizing
+        :param num_steps_confirm: jnp.int64 -- How much iteration for confirm the state
+        :param cov: jnp.ndarray -- The covariance matrix of the given dataset; shape = (m, m)
+        :param epsilon: jnp.float64 -- The numerical artifact to resolve the nan error in cholesky decomposition when it is needed. (would be multiplied with identity matrix)
+        :param X: jnp.ndarray -- X of the dataset; shape = (m, n)
+        :param y: jnp.ndarray -- y of the dataset; shape = (m, )
+        :param print_grad: bool -- The flag for the printing gradient in training process
+        
+        Returns:
+        
+        :return loss array: -- sign-fliped likelihood for the steps.
+        :return processed_unit: -- The final state of params, which would be lambda and sigma for RBF.
+        :return opt_state: -- The final state of optimizer.
+        """
+        
+        self.opt_init = opt_init
+        self.opt_update = jit(opt_update)
+        self.get_params = jit(get_params)
+        
+        loss_array = np.zeros(num_steps+1, np.float64)
+        opt_state = self.opt_init(init_params)
+        
+        order = np.zeros((1, self._n), np.int64)
+        order = tuple(map(tuple, order))
+        
+        self.mean_function_expression_nD(order)
+        
+        tup_X = make_tuple(self._n, X)
+        y_edited = jnp.array(y - self._mean_function[0](*tup_X).reshape(y.shape))
+        epsilon_M = epsilon * jnp.eye(cov.shape[0])
+        for i in range(num_steps + 1):
+            value, opt_state, grads = self.get_step_LH(i, opt_state, cov, epsilon_M, X, y_edited)
+            loss_array[i] = value
+            if i % num_steps_confirm  == 0:
+                print(i, value)
+                if (print_grad):
+                    print(grads)
+
+        params = self.get_params(opt_state)
+        loss_array = jnp.array(loss_array)
+        processed_unit = params.process_unit()
+
+        print(f"Minus log value = {value}")
+        params.print_Params()
+        
+        return loss_array, processed_unit, opt_state
+    
+    def get_train_PS(self, opt_init, opt_update, get_params, init_params : PyTreeNode, num_steps : jnp.int64, num_steps_confirm : jnp.int64, cov : jnp.ndarray, epsilon : jnp.float64, X : jnp.ndarray, y : jnp.ndarray, prior_coeff = 1.0, print_grad = False):
+        """Train the GP model with the Maximum A Posterior(MAP). (minuslogPS)
+        
+        Keyword arguments:
+        
+        :param opt_init: -- The function from optimizers
+        :param opt_update: -- The function from optimizers
+        :param get_params: -- The function from optimizers
+        :param init_params: Params -- The initial hyperparameters for GP
+        :param num_steps: jnp.int64 -- How much iteration for optimizing
+        :param num_steps_confirm: jnp.int64 -- How much iteration for confirm the state
+        :param cov: jnp.ndarray -- The covariance matrix of the given dataset; shape = (m, m)
+        :param epsilon: jnp.float64 -- The numerical artifact to resolve the nan error in cholesky decomposition when it is needed. (would be multiplied with identity matrix)
+        :param X: jnp.ndarray -- X of the dataset; shape = (m, n)
+        :param y: jnp.ndarray -- y of the dataset; shape = (m, )
+        :param prior_coeff: jnp.float64 -- The coefficeint for the prior.
+        :param print_grad: bool -- The flag for the printing gradient in training process
+        
+        Returns:
+        
+        :return loss array: -- sign-fliped posterior for the steps.
+        :return processed_unit: -- The final state of params, which would be lambda and sigma for RBF.
+        :return opt_state: -- The final state of optimizer.
+        """
+                
+        self.opt_init = opt_init
+        self.opt_update = jit(opt_update)
+        self.get_params = jit(get_params)
+        
+        loss_array = np.zeros(num_steps+1, np.float64)
+        opt_state = self.opt_init(init_params)
+        
+        order = np.zeros((1, self._n), np.int64)
+        order = tuple(map(tuple, order))
+        
+        self.mean_function_expression_nD(order)
+        
+        tup_X = make_tuple(self._n, X)
+        y_edited = jnp.array(y - self._mean_function[0](*tup_X).reshape(y.shape))
+        epsilon_M = epsilon * jnp.eye(cov.shape[0])
+        for i in range(num_steps + 1):
+            value, opt_state, grads = self.get_step_PS(i, opt_state, cov, epsilon_M, X, y_edited, prior_coeff)
+            loss_array[i] = value
+            if i % num_steps_confirm == 0:
+                print(i, value)
+                if (print_grad):
+                    print(grads)
+
+        params = self.get_params(opt_state)
+        loss_array = jnp.array(loss_array)
+        processed_unit = params.process_unit()
+
+        print(f"Minus log value = {value}")
+        params.print_Params()
+        
+        return loss_array, processed_unit, opt_state
+    
+    def SampleGeneratorforDerivative_nD(self, mean_params : PyTreeNode, cov_params : PyTreeNode, cov : jnp.ndarray, epsilon : jnp.float64, Xstar : jnp.ndarray, X : jnp.ndarray, y : jnp.ndarray, order : Tuple[Tuple[int,...], ...], rng : jnp.ndarray, num_set : jnp.int32, epsilon_Generator = 1e-6):
+        """Generate samples following the GP that trained in nD case
+        
+        Keyword arguments:
+        
+        :param params: Params -- The hyperparameters for GP
+        :param cov: jnp.ndarray -- The covariance matrix of the given dataset; shape = (m, m)
+        :param epsilon: jnp.float64 -- The numerical artifact to resolve the nan error in cholesky decomposition when it is needed. (would be multiplied with identity matrix)
+        :param Xstar: jnp.ndarray -- X of the prediction; shape = (p, n)
+        :param X: jnp.ndarray -- X of the dataset; shape = (m, n)
+        :param y: jnp.ndarray -- y of the dataset; shape = (m, )
+        :param order: Tuple[Tuple[int,...], ...] -- derivative information, shape = (number_of_derivatives, n))
+        :param rng: jnp.random.PRNGKey -- PRNGkey information
+        :param num_set: jnp.int32 -- The number of the samples.
+        :param epsilon_Generator: jnp.float64 -- The numerical artifact to resolve the nan error in cholesky decomposition when it is needed for sample-generating process. (would be multiplied with identity matrix)
+        
+        Returns:
+        
+        :return f_post: -- samples at Xstar; shape = (p, number_of_derivatives, num_set)
+        """
+        
+        self.mean_function_expression_nD(order)
+        
+        Ks_mean = self.Calc_Ks_mean(mean_params, X)
+        epsilon_M = epsilon * jnp.eye(cov.shape[0])
+        L_mean = self.Calc_L(Ks_mean, cov, epsilon_M)
+        tup_X = make_tuple(self._n, X)
+        y_edited = jnp.array(y - self._mean_function[0](*tup_X).reshape(y.shape))
+        alpha_mean = self.Calc_alpha(L_mean, y_edited)
+
+        Kstar_mean = self._mean_kernel.kernel_diffX_derivative_2(mean_params, X, Xstar, order)
+        Kstars_mean = jnp.squeeze(Kstar_mean)
+        v_mean = self.Calc_v(L_mean, Kstars_mean)
+        mu_pos = self.Calc_mean(Kstars_mean, alpha_mean)
+
+        tup_Xstar = make_tuple(self._n, Xstar)
+        
+        add = self._mean_function[0](*tup_Xstar).reshape(Xstar.shape[0])
+        for i in range(1, len(order)):
+            add = jnp.concatenate((add, self._mean_function[i](*tup_Xstar).reshape(Xstar.shape[0])), axis = 0)
+        
+        mu_pos += add
+        
+        orderm = np.zeros((len(order), len(order), self._n + self._n), np.int64)
+        for i in range(len(order)):
+            for j in range(len(order)):
+                for k in range(self._n):
+                    orderm[i, j, k] = order[i][k]
+                    orderm[i, j, k + self._n] = order[j][k]
+        orderm = tuple(map(lambda x: tuple(map(tuple, x)), orderm))
+        
+        """
+        Ks_cov = self.Calc_Ks_cov(cov_params, X)
+        L_cov = self.Calc_L(Ks_cov, 0.0 * jnp.eye(cov.shape[0]), epsilon_M)
+        
+        Kstar_cov = self._cov_kernel.kernel_diffX_derivative_2(cov_params, X, Xstar, order)
+        Kstars_cov = jnp.squeeze(Kstar_cov)
+        v_cov = self.Calc_v(L_cov, Kstars_cov)
+        
+        K2star = self._cov_kernel.kernel_sameX_derivative(cov_params, Xstar, orderm)
+        K2stars = jnp.squeeze(K2star)
+        """
+        
+        K2star = self._cov_kernel.kernel_sameX_derivative(cov_params, Xstar, orderm)
+        K2stars = jnp.squeeze(K2star)
+        
+        # samples
+        L_cg = jnp.linalg.cholesky(K2stars + epsilon_Generator * jnp.eye(Xstar.shape[0] * len(order)))
+        
+        f_post = mu_pos.reshape(-1,1) + jnp.dot(L_cg, random.normal(rng, shape=(Xstar.shape[0] * len(order), num_set)))
+
+        return jnp.reshape(f_post, (Xstar.shape[0], len(order), num_set), order='F')
+
+    #@partial(jit, static_argnames=['self'])
+    def get_status(self, params : Params, cov : jnp.ndarray, epsilon : jnp.float64, X : jnp.ndarray, y : jnp.ndarray):
+        """The status of the GP model with the likelihood. (minuslogLH)
+        
+        Keyword arguments:
+        
+        :param params: Params -- The hyperparameters for GP
+        :param cov: jnp.ndarray -- The covariance matrix of the given dataset; shape = (m, m)
+        :param epsilon: jnp.float64 -- The numerical artifact to resolve the nan error in cholesky decomposition when it is needed. (would be multiplied with identity matrix)
+        :param X: jnp.ndarray -- X of the dataset; shape = (m, n)
+        :param y: jnp.ndarray -- y of the dataset; shape = (m, )
+        
+        Returns:
+        
+        :return loss: sign-fliped likelihood for the current params
+        :return processed_unit: The current state of params, which would be lambda and sigma for RBF.
+        :return prior_in: The prior of the model
+        :return self._mean_params: The coefficients for bases of the mean function
+        :return self._basis_fit: The basis for the mean function
+        """
+        
+        print(f"{self._n}-dimension model")
+        
+        order = np.zeros((1, self._n), np.int64)
+        order = tuple(map(tuple, order))
+        
+        self.mean_function_expression_nD(order)
+        
+        tup_X = make_tuple(self._n, X)
+        y_edited = jnp.array(y - self._mean_function[0](*tup_X).reshape(y.shape))
+        epsilon_M = epsilon * jnp.eye(cov.shape[0])
+        loss = self.minuslogLH(params, cov, epsilon_M, X, y_edited)
+        
+        processed_unit = params.process_unit()
+
+        print(f"Minus log value = {loss}")
+        params.print_Params()
+        print(f"Mean Function Coefficients from 0th degree term : {self._mean_params}")
+        print(f"The fitting Basis Degree Information : {self._basis_fit}")
+        
+        return loss, processed_unit, self._mean_params, self._basis_fit
+    
+    def mean_function_expression_nD(self, order : Tuple[Tuple[int,...], ...]):
+        """Assigning (predefined) mean function from the basis functions and the coefficients."""
+        
+        fstring = "0"
+        
+        for i in range(self._mean_params.shape[0]):
+            if self._mean_params[i] == 0:
+                continue
+            else :
+                if i == 0:
+                    fstring = f"{self._mean_params[i]}"
+                else:
+                    fstring += f" + {self._mean_params[i]}"
+                
+                for j in range(self._n):
+                    if self._basis_fit[i, j] != 0.0:
+                        fstring += f" * x{j} ** {self._basis_fit[i, j]}"
+
+        def func_0(*tup):
+            return tup[0] * 0.0
+
+        temp = []
+        
+        list_x = []
+        for i in range(self._n):
+            x = symbols(f"x{i}")
+            list_x.append(x)
+
+        for i in range(len(order)):
+            eval_s = ""
+            for j in range(self._n):
+                eval_s += "".join(["Derivative("]*order[i][j])
+            eval_s += "fstring"
+            for j in range(self._n):
+                eval_s += "".join([f", list_x[{j}]).doit()"]*order[i][j])
+            temp.append(str(eval(eval_s)))
+        
+        eval_s = f"x{0}"
+        for i in range(1, self._n):
+            eval_s += f",x{i}"
+
+        var = symbols(eval_s)
+        
+        mean_function = []
+
+        for i in range(len(order)):
+            #mean_function.append(lambdify(var, temp[i]))
+            if temp[i] == '0':
+                mean_function.append(func_0)
+            else:
+                sw = False
+                for j in range(self._n):
+                    if f"x{j}" in temp[i]:
+                        sw = True
+                        break
+                if sw == False:
+                    const_func = float(temp[i])   
+                    def func_const(*tup):
+                        return tup[0] * 0.0 + const_func
+                    mean_function.append(func_const)
+                else:
+                    mean_function.append(lambdify(var, temp[i]))
+        
+        self._mean_function = mean_function
+        
+        return
+    
+@jit
+def Loss_function(coeff_param : jnp.ndarray, func: jnp.ndarray, y_diff : jnp.ndarray):
+    """Loss function for the (predefined) mean function fitting."""
+    diff = (func @ coeff_param) - y_diff
+
+    return jnp.mean(diff * diff)
+
+    #return (params.loglamb[0] - 1.0) ** 2 + (params.logsigma - 1.0) ** 2 + (params.logtrain_s - 1.0) ** 2
+
+def get_train_mean_function(basis_fit : jnp.ndarray, opt_init, opt_update, get_params, num_steps : jnp.int64, num_steps_confirm : jnp.int64, X : jnp.ndarray, y_diff : jnp.ndarray):
+    """The training process for the (predefined) mean function fitting."""
+    func = []
+    for i in range(basis_fit.shape[0]):
+        func_element = jnp.ones((X.shape[0], 1), jnp.float64)
+        for j in range(X.shape[1]):
+            func_element *= jnp.power(X[:, j], basis_fit[i, j]).reshape(-1, 1)
+
+        if i == 0:
+            func = func_element.reshape(-1, 1)
+        else:
+            func = jnp.concatenate((func, func_element), axis = 1)
+        
+    loss_array = np.zeros(num_steps+1, np.float64)
+    opt_state = opt_init(jnp.ones((basis_fit.shape[0]), jnp.float64))
+    
+    @jit
+    def get_step_Loss(step, opt_state, func : jnp.ndarray, y_diff : jnp.ndarray):
+        """Loss function for the (predefined) mean function fitting."""
+        params = get_params(opt_state)
+
+        #loss, grads = value_and_grad(minuslogLH)(params, y, alpha, L, n)
+        loss, grads = value_and_grad(Loss_function, 0)(params, func, y_diff)
+
+        opt_state = opt_update(step, grads, opt_state)
+        return loss, opt_state
+
+    for i in range(num_steps + 1):
+        value, opt_state = get_step_Loss(i, opt_state, func, y_diff)
+        params = get_params(opt_state)
+        loss_array[i] = value
+        if i % num_steps_confirm == 0:
+            print(i, value)
+    
+    print(f"Loss Value = {value}, Coefficients for the Polynomials : {params}")
+    
+    return loss_array, opt_state
+    
+def make_tuple(n, X : jnp.ndarray):
+    """Make the dataset as tuple."""
+    eval_str = "("
+    for i in range(n - 1):
+        eval_str += f"X[:, {i}], "
+    eval_str += f"X[:, {n - 1}],)"
+
+    return eval(eval_str)
+
+def convert_to_array(params : RBFParams) -> jnp.ndarray:
+        
+    array = jnp.concatenate((params.loglamb2, params.logsigma2), axis=None)
+
+    return array

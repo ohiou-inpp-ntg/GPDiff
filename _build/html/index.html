@@ -1,0 +1,416 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Welcome to GPDiff’s documentation! &mdash; GPDiff 1.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=8d563738"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Welcome to GPDiff’s documentation!" href="module.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="#" class="icon icon-home">
+            GPDiff
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="module.html">Welcome to GPDiff’s documentation!</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.ParamsSet">ParamsSet Module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Priors">Priors Module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Kernels">Kernels Module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Kernels_MD">Kernels_MD Module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Kernels_MD_Mercer">Kernels_MD_Mercer Module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Kernels_MD_Mercer_optax">Kernels_MD_Mercer_optax Module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Model">Model Module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Model_MD">Model_MD Module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Model_MD_Mercer">Model_MD_Mercer Module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Model_optax">Model_optax Module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Model_MD_optax">Model_MD_optax Module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Model_MD_Mercer_optax">Model_MD_Mercer_optax Module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#indices-and-tables">Indices and tables</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="#">GPDiff</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="#" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Welcome to GPDiff’s documentation!</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/index.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="welcome-to-gpdiff-s-documentation">
+<h1>Welcome to GPDiff’s documentation!<a class="headerlink" href="#welcome-to-gpdiff-s-documentation" title="Link to this heading"></a></h1>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="module.html">Welcome to GPDiff’s documentation!</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.ParamsSet">ParamsSet Module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.LambdaParams"><code class="docutils literal notranslate"><span class="pre">LambdaParams</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.MaternParams"><code class="docutils literal notranslate"><span class="pre">MaternParams</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.NoParams"><code class="docutils literal notranslate"><span class="pre">NoParams</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.Params"><code class="docutils literal notranslate"><span class="pre">Params</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.PolyParams"><code class="docutils literal notranslate"><span class="pre">PolyParams</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.PyTreeNode"><code class="docutils literal notranslate"><span class="pre">PyTreeNode</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.RBFParams"><code class="docutils literal notranslate"><span class="pre">RBFParams</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.RQParams"><code class="docutils literal notranslate"><span class="pre">RQParams</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.Trainable_multi_Kernel_Params"><code class="docutils literal notranslate"><span class="pre">Trainable_multi_Kernel_Params</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.WhiteNoiseParams"><code class="docutils literal notranslate"><span class="pre">WhiteNoiseParams</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.fmt_arr"><code class="docutils literal notranslate"><span class="pre">fmt_arr()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.initialize_LambdaParams"><code class="docutils literal notranslate"><span class="pre">initialize_LambdaParams()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.initialize_MaternParams"><code class="docutils literal notranslate"><span class="pre">initialize_MaternParams()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.initialize_PolyParams"><code class="docutils literal notranslate"><span class="pre">initialize_PolyParams()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.initialize_RBFParams"><code class="docutils literal notranslate"><span class="pre">initialize_RBFParams()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.initialize_RQParams"><code class="docutils literal notranslate"><span class="pre">initialize_RQParams()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.load_LambdaParams"><code class="docutils literal notranslate"><span class="pre">load_LambdaParams()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.load_MaternParams"><code class="docutils literal notranslate"><span class="pre">load_MaternParams()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.load_PolyParams"><code class="docutils literal notranslate"><span class="pre">load_PolyParams()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.load_RBFParams"><code class="docutils literal notranslate"><span class="pre">load_RBFParams()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.load_RQParams"><code class="docutils literal notranslate"><span class="pre">load_RQParams()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.load_multi_Kernel_FixedNoise_Params"><code class="docutils literal notranslate"><span class="pre">load_multi_Kernel_FixedNoise_Params()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.load_multi_Kernel_Params"><code class="docutils literal notranslate"><span class="pre">load_multi_Kernel_Params()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.multi_CS_Params"><code class="docutils literal notranslate"><span class="pre">multi_CS_Params</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.multi_CS_flexible_Params"><code class="docutils literal notranslate"><span class="pre">multi_CS_flexible_Params</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.multi_Kernel_Params"><code class="docutils literal notranslate"><span class="pre">multi_Kernel_Params</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.ParamsSet.restore_params"><code class="docutils literal notranslate"><span class="pre">restore_params()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Priors">Priors Module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Priors.Flat_Prior"><code class="docutils literal notranslate"><span class="pre">Flat_Prior</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Priors.Gaussian_Prior"><code class="docutils literal notranslate"><span class="pre">Gaussian_Prior</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Priors.Half_Flat_Prior"><code class="docutils literal notranslate"><span class="pre">Half_Flat_Prior</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Priors.Prior_Info"><code class="docutils literal notranslate"><span class="pre">Prior_Info</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Priors.PyTreeNode"><code class="docutils literal notranslate"><span class="pre">PyTreeNode</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Priors.Uniform_Prior"><code class="docutils literal notranslate"><span class="pre">Uniform_Prior</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Kernels">Kernels Module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.Constant_Diagonal_Kernel"><code class="docutils literal notranslate"><span class="pre">Constant_Diagonal_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.FixedNoiseKernel"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.FixedNoiseRBFKernel"><code class="docutils literal notranslate"><span class="pre">FixedNoiseRBFKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.FixedNoiseRBFKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">FixedNoiseRBFKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.Kernel"><code class="docutils literal notranslate"><span class="pre">Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.Lambda_RBFKernel"><code class="docutils literal notranslate"><span class="pre">Lambda_RBFKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.Lambda_RBFKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">Lambda_RBFKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.Loss_function_kernel"><code class="docutils literal notranslate"><span class="pre">Loss_function_kernel()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.MaternKernel"><code class="docutils literal notranslate"><span class="pre">MaternKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.MaternKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">MaternKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.PolyKernel"><code class="docutils literal notranslate"><span class="pre">PolyKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.PolyKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">PolyKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.RBFKernel"><code class="docutils literal notranslate"><span class="pre">RBFKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.RBFKernel_log"><code class="docutils literal notranslate"><span class="pre">RBFKernel_log</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.RBFKernel_log_nD_multi"><code class="docutils literal notranslate"><span class="pre">RBFKernel_log_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.RBFKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">RBFKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.RBFKernel_nD_multi_input_derivative"><code class="docutils literal notranslate"><span class="pre">RBFKernel_nD_multi_input_derivative</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.RBFKernel_nD_multi_input_derivative_flexible"><code class="docutils literal notranslate"><span class="pre">RBFKernel_nD_multi_input_derivative_flexible</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.RQKernel"><code class="docutils literal notranslate"><span class="pre">RQKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.RQKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">RQKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.WhiteNoiseKernel"><code class="docutils literal notranslate"><span class="pre">WhiteNoiseKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.WhiteNoise_Constant_Multiple_Matrix_Kernel"><code class="docutils literal notranslate"><span class="pre">WhiteNoise_Constant_Multiple_Matrix_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.get_train_basis_function"><code class="docutils literal notranslate"><span class="pre">get_train_basis_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.make_Snu_any"><code class="docutils literal notranslate"><span class="pre">make_Snu_any()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.make_kv_any"><code class="docutils literal notranslate"><span class="pre">make_kv_any()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.make_tuple_kernel"><code class="docutils literal notranslate"><span class="pre">make_tuple_kernel()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.multi_CSKernel"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.multi_CSKernel_flexible"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel_flexible</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.multi_CSKernel_flexible_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel_flexible_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.multi_CSKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.multi_prod_Kernel"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.multi_prod_Kernel_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel_dim_separate</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.multi_prod_Kernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.multi_prod_Kernel_nD_multi_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel_nD_multi_dim_separate</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.multi_sum_Kernel"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.multi_sum_Kernel_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel_dim_separate</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.multi_sum_Kernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels.multi_sum_Kernel_nD_multi_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel_nD_multi_dim_separate</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Kernels_MD">Kernels_MD Module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.Constant_Diagonal_Kernel"><code class="docutils literal notranslate"><span class="pre">Constant_Diagonal_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.FixedNoiseKernel"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.FixedNoiseKernel_cov"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.FixedNoiseKernel_cov_input_derivative_flexible"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov_input_derivative_flexible</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.FixedNoiseKernel_cov_nD_multi"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.FixedNoiseKernel_cov_train"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov_train</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.FixedNoiseKernel_cov_train_nD_multi"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov_train_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.FixedNoiseRBFKernel"><code class="docutils literal notranslate"><span class="pre">FixedNoiseRBFKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.FixedNoiseRBFKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">FixedNoiseRBFKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.Kernel"><code class="docutils literal notranslate"><span class="pre">Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.Lambda_RBFKernel"><code class="docutils literal notranslate"><span class="pre">Lambda_RBFKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.Lambda_RBFKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">Lambda_RBFKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.Loss_function_kernel"><code class="docutils literal notranslate"><span class="pre">Loss_function_kernel()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.MaternKernel"><code class="docutils literal notranslate"><span class="pre">MaternKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.MaternKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">MaternKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.PolyKernel"><code class="docutils literal notranslate"><span class="pre">PolyKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.PolyKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">PolyKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.RBFKernel"><code class="docutils literal notranslate"><span class="pre">RBFKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.RBFKernel_log"><code class="docutils literal notranslate"><span class="pre">RBFKernel_log</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.RBFKernel_log_nD_multi"><code class="docutils literal notranslate"><span class="pre">RBFKernel_log_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.RBFKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">RBFKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.RBFKernel_nD_multi_input_derivative"><code class="docutils literal notranslate"><span class="pre">RBFKernel_nD_multi_input_derivative</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.RBFKernel_nD_multi_input_derivative_flexible"><code class="docutils literal notranslate"><span class="pre">RBFKernel_nD_multi_input_derivative_flexible</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.RQKernel"><code class="docutils literal notranslate"><span class="pre">RQKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.RQKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">RQKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.WhiteNoiseKernel"><code class="docutils literal notranslate"><span class="pre">WhiteNoiseKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.WhiteNoise_Constant_Multiple_Matrix_Kernel"><code class="docutils literal notranslate"><span class="pre">WhiteNoise_Constant_Multiple_Matrix_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.get_train_basis_function"><code class="docutils literal notranslate"><span class="pre">get_train_basis_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.make_Snu_any"><code class="docutils literal notranslate"><span class="pre">make_Snu_any()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.make_kv_any"><code class="docutils literal notranslate"><span class="pre">make_kv_any()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.make_tuple_kernel"><code class="docutils literal notranslate"><span class="pre">make_tuple_kernel()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.multi_CSKernel"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.multi_CSKernel_flexible"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel_flexible</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.multi_CSKernel_flexible_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel_flexible_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.multi_CSKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.multi_prod_Kernel"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.multi_prod_Kernel_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel_dim_separate</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.multi_prod_Kernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.multi_prod_Kernel_nD_multi_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel_nD_multi_dim_separate</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.multi_sum_Kernel"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.multi_sum_Kernel_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel_dim_separate</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.multi_sum_Kernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD.multi_sum_Kernel_nD_multi_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel_nD_multi_dim_separate</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Kernels_MD_Mercer">Kernels_MD_Mercer Module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.Constant_Diagonal_Kernel"><code class="docutils literal notranslate"><span class="pre">Constant_Diagonal_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.FixedNoiseKernel"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.FixedNoiseKernel_cov"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.FixedNoiseKernel_cov_input_derivative_flexible"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov_input_derivative_flexible</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.FixedNoiseKernel_cov_nD_multi"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.FixedNoiseKernel_cov_train"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov_train</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.FixedNoiseKernel_cov_train_nD_multi"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov_train_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.FixedNoiseRBFKernel"><code class="docutils literal notranslate"><span class="pre">FixedNoiseRBFKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.FixedNoiseRBFKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">FixedNoiseRBFKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.Kernel"><code class="docutils literal notranslate"><span class="pre">Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.Lambda_RBFKernel"><code class="docutils literal notranslate"><span class="pre">Lambda_RBFKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.Lambda_RBFKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">Lambda_RBFKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.Loss_function_kernel"><code class="docutils literal notranslate"><span class="pre">Loss_function_kernel()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.MaternKernel"><code class="docutils literal notranslate"><span class="pre">MaternKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.MaternKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">MaternKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.MercerKernel"><code class="docutils literal notranslate"><span class="pre">MercerKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.MercerKernel_input_derivative_flexible"><code class="docutils literal notranslate"><span class="pre">MercerKernel_input_derivative_flexible</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.MercerKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">MercerKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.PolyKernel"><code class="docutils literal notranslate"><span class="pre">PolyKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.PolyKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">PolyKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.RBFKernel"><code class="docutils literal notranslate"><span class="pre">RBFKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.RBFKernel_log"><code class="docutils literal notranslate"><span class="pre">RBFKernel_log</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.RBFKernel_log_nD_multi"><code class="docutils literal notranslate"><span class="pre">RBFKernel_log_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.RBFKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">RBFKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.RBFKernel_nD_multi_input_derivative"><code class="docutils literal notranslate"><span class="pre">RBFKernel_nD_multi_input_derivative</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.RBFKernel_nD_multi_input_derivative_flexible"><code class="docutils literal notranslate"><span class="pre">RBFKernel_nD_multi_input_derivative_flexible</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.RQKernel"><code class="docutils literal notranslate"><span class="pre">RQKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.RQKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">RQKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.WhiteNoiseKernel"><code class="docutils literal notranslate"><span class="pre">WhiteNoiseKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.WhiteNoise_Constant_Multiple_Matrix_Kernel"><code class="docutils literal notranslate"><span class="pre">WhiteNoise_Constant_Multiple_Matrix_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.cov_multi_sum_Kernel"><code class="docutils literal notranslate"><span class="pre">cov_multi_sum_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.cov_multi_sum_Kernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">cov_multi_sum_Kernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.get_train_basis_function"><code class="docutils literal notranslate"><span class="pre">get_train_basis_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.make_Snu_any"><code class="docutils literal notranslate"><span class="pre">make_Snu_any()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.make_kv_any"><code class="docutils literal notranslate"><span class="pre">make_kv_any()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.make_tuple_kernel"><code class="docutils literal notranslate"><span class="pre">make_tuple_kernel()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.multi_CSKernel"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.multi_CSKernel_flexible"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel_flexible</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.multi_CSKernel_flexible_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel_flexible_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.multi_CSKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.multi_prod_Kernel"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.multi_prod_Kernel_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel_dim_separate</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.multi_prod_Kernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.multi_prod_Kernel_nD_multi_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel_nD_multi_dim_separate</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.multi_sum_Kernel"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.multi_sum_Kernel_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel_dim_separate</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.multi_sum_Kernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.multi_sum_Kernel_nD_multi_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel_nD_multi_dim_separate</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer.trainable_multi_sum_Kernel"><code class="docutils literal notranslate"><span class="pre">trainable_multi_sum_Kernel</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Kernels_MD_Mercer_optax">Kernels_MD_Mercer_optax Module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.Constant_Diagonal_Kernel"><code class="docutils literal notranslate"><span class="pre">Constant_Diagonal_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.FixedNoiseKernel"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.FixedNoiseKernel_cov"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.FixedNoiseKernel_cov_input_derivative_flexible"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov_input_derivative_flexible</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.FixedNoiseKernel_cov_nD_multi"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.FixedNoiseKernel_cov_train"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov_train</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.FixedNoiseKernel_cov_train_nD_multi"><code class="docutils literal notranslate"><span class="pre">FixedNoiseKernel_cov_train_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.FixedNoiseRBFKernel"><code class="docutils literal notranslate"><span class="pre">FixedNoiseRBFKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.FixedNoiseRBFKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">FixedNoiseRBFKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.Kernel"><code class="docutils literal notranslate"><span class="pre">Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.Lambda_RBFKernel"><code class="docutils literal notranslate"><span class="pre">Lambda_RBFKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.Lambda_RBFKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">Lambda_RBFKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.Loss_function_kernel"><code class="docutils literal notranslate"><span class="pre">Loss_function_kernel()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.MaternKernel"><code class="docutils literal notranslate"><span class="pre">MaternKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.MaternKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">MaternKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.MercerKernel"><code class="docutils literal notranslate"><span class="pre">MercerKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.MercerKernel_input_derivative_flexible"><code class="docutils literal notranslate"><span class="pre">MercerKernel_input_derivative_flexible</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.MercerKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">MercerKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.PolyKernel"><code class="docutils literal notranslate"><span class="pre">PolyKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.PolyKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">PolyKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.RBFKernel"><code class="docutils literal notranslate"><span class="pre">RBFKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.RBFKernel_log"><code class="docutils literal notranslate"><span class="pre">RBFKernel_log</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.RBFKernel_log_nD_multi"><code class="docutils literal notranslate"><span class="pre">RBFKernel_log_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.RBFKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">RBFKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.RBFKernel_nD_multi_input_derivative"><code class="docutils literal notranslate"><span class="pre">RBFKernel_nD_multi_input_derivative</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.RBFKernel_nD_multi_input_derivative_flexible"><code class="docutils literal notranslate"><span class="pre">RBFKernel_nD_multi_input_derivative_flexible</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.RQKernel"><code class="docutils literal notranslate"><span class="pre">RQKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.RQKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">RQKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.WhiteNoiseKernel"><code class="docutils literal notranslate"><span class="pre">WhiteNoiseKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.WhiteNoise_Constant_Multiple_Matrix_Kernel"><code class="docutils literal notranslate"><span class="pre">WhiteNoise_Constant_Multiple_Matrix_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.cov_multi_sum_Kernel"><code class="docutils literal notranslate"><span class="pre">cov_multi_sum_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.cov_multi_sum_Kernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">cov_multi_sum_Kernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.get_train_basis_function"><code class="docutils literal notranslate"><span class="pre">get_train_basis_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.make_Snu_any"><code class="docutils literal notranslate"><span class="pre">make_Snu_any()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.make_kv_any"><code class="docutils literal notranslate"><span class="pre">make_kv_any()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.make_tuple_kernel"><code class="docutils literal notranslate"><span class="pre">make_tuple_kernel()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.multi_CSKernel"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.multi_CSKernel_flexible"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel_flexible</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.multi_CSKernel_flexible_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel_flexible_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.multi_CSKernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_CSKernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.multi_prod_Kernel"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.multi_prod_Kernel_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel_dim_separate</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.multi_prod_Kernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.multi_prod_Kernel_nD_multi_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_prod_Kernel_nD_multi_dim_separate</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.multi_sum_Kernel"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.multi_sum_Kernel_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel_dim_separate</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.multi_sum_Kernel_nD_multi"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel_nD_multi</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.multi_sum_Kernel_nD_multi_dim_separate"><code class="docutils literal notranslate"><span class="pre">multi_sum_Kernel_nD_multi_dim_separate</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Kernels_MD_Mercer_optax.trainable_multi_sum_Kernel"><code class="docutils literal notranslate"><span class="pre">trainable_multi_sum_Kernel</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Model">Model Module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model.GPModel"><code class="docutils literal notranslate"><span class="pre">GPModel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model.Loss_function"><code class="docutils literal notranslate"><span class="pre">Loss_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model.convert_to_array"><code class="docutils literal notranslate"><span class="pre">convert_to_array()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model.get_train_mean_function"><code class="docutils literal notranslate"><span class="pre">get_train_mean_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model.make_tuple"><code class="docutils literal notranslate"><span class="pre">make_tuple()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Model_MD">Model_MD Module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD.GPModel_MD"><code class="docutils literal notranslate"><span class="pre">GPModel_MD</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD.Loss_function"><code class="docutils literal notranslate"><span class="pre">Loss_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD.convert_to_array"><code class="docutils literal notranslate"><span class="pre">convert_to_array()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD.get_train_mean_function"><code class="docutils literal notranslate"><span class="pre">get_train_mean_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD.make_tuple"><code class="docutils literal notranslate"><span class="pre">make_tuple()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Model_MD_Mercer">Model_MD_Mercer Module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_Mercer.GPModel_MD"><code class="docutils literal notranslate"><span class="pre">GPModel_MD</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_Mercer.Loss_function"><code class="docutils literal notranslate"><span class="pre">Loss_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_Mercer.convert_to_array"><code class="docutils literal notranslate"><span class="pre">convert_to_array()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_Mercer.get_train_mean_function"><code class="docutils literal notranslate"><span class="pre">get_train_mean_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_Mercer.make_tuple"><code class="docutils literal notranslate"><span class="pre">make_tuple()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Model_optax">Model_optax Module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_optax.GPModel"><code class="docutils literal notranslate"><span class="pre">GPModel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_optax.Loss_function"><code class="docutils literal notranslate"><span class="pre">Loss_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_optax.convert_to_array"><code class="docutils literal notranslate"><span class="pre">convert_to_array()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_optax.get_train_mean_function"><code class="docutils literal notranslate"><span class="pre">get_train_mean_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_optax.get_train_mean_function_optax"><code class="docutils literal notranslate"><span class="pre">get_train_mean_function_optax()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_optax.make_tuple"><code class="docutils literal notranslate"><span class="pre">make_tuple()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Model_MD_optax">Model_MD_optax Module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_optax.GPModel_MD"><code class="docutils literal notranslate"><span class="pre">GPModel_MD</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_optax.Loss_function"><code class="docutils literal notranslate"><span class="pre">Loss_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_optax.convert_to_array"><code class="docutils literal notranslate"><span class="pre">convert_to_array()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_optax.get_train_mean_function"><code class="docutils literal notranslate"><span class="pre">get_train_mean_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_optax.get_train_mean_function_optax"><code class="docutils literal notranslate"><span class="pre">get_train_mean_function_optax()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_optax.make_tuple"><code class="docutils literal notranslate"><span class="pre">make_tuple()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#module-GPDiff.Model_MD_Mercer_optax">Model_MD_Mercer_optax Module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_Mercer_optax.GPModel_MD"><code class="docutils literal notranslate"><span class="pre">GPModel_MD</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_Mercer_optax.Loss_function"><code class="docutils literal notranslate"><span class="pre">Loss_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_Mercer_optax.convert_to_array"><code class="docutils literal notranslate"><span class="pre">convert_to_array()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_Mercer_optax.get_train_mean_function"><code class="docutils literal notranslate"><span class="pre">get_train_mean_function()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_Mercer_optax.get_train_mean_function_optax"><code class="docutils literal notranslate"><span class="pre">get_train_mean_function_optax()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="module.html#GPDiff.Model_MD_Mercer_optax.make_tuple"><code class="docutils literal notranslate"><span class="pre">make_tuple()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="module.html#indices-and-tables">Indices and tables</a></li>
+</ul>
+</div>
+</section>
+<section id="indices-and-tables">
+<h1>Indices and tables<a class="headerlink" href="#indices-and-tables" title="Link to this heading"></a></h1>
+<ul class="simple">
+<li><p><a class="reference internal" href="genindex.html"><span class="std std-ref">Index</span></a></p></li>
+<li><p><a class="reference internal" href="py-modindex.html"><span class="std std-ref">Module Index</span></a></p></li>
+<li><p><a class="reference internal" href="search.html"><span class="std std-ref">Search Page</span></a></p></li>
+</ul>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="module.html" class="btn btn-neutral float-right" title="Welcome to GPDiff’s documentation!" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Yoon Gyu Lee.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
