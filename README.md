@@ -12,6 +12,11 @@ This repository accompanies our manuscript "A Gaussian process-based framework f
 * Automatic Differentiation with JAX used for optimization and kernel differentiation
 * Checking the distribution of the hyperparameters with MCMC routines
 
+**Overview:**
+
+- `1_Model_Discrepancy_Kernel_Learning_Mercer_trainable_Lambda_optax.ipynb` (add description of this notebook)
+- (add descriptions of all relevant notebooks, including which figures in the manuscript they produce)
+
 See GPDiff's [docs webpage](https://cuh113.github.io/GPDiff/) for the documentation.
     
 ## Prerequisites
