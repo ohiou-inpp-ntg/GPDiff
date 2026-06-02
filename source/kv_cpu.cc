@@ -1,4 +1,10 @@
-#include <cmath>
+#ifdef __APPLE__
+    #include <boost/math/special_functions/bessel.hpp>
+    #define BESSEL_K boost::math::cyl_bessel_k
+#else
+    #include <cmath>
+    #define BESSEL_K std::cyl_bessel_k
+#endif
 #include "xla/ffi/api/c_api.h"
 #include "xla/ffi/api/ffi.h"
 
@@ -13,7 +19,7 @@ static ffi::Error KvF32Impl(float nu,
   float* dst        = out->typed_data();           // 출력 포인터 (ResultBuffer는 ->)
   for (int64_t i = 0; i < n; ++i) {
     dst[i] = static_cast<float>(
-        std::cyl_bessel_k(static_cast<double>(nu),
+        BESSEL_K(static_cast<double>(nu),
                           static_cast<double>(in[i])));
   }
   return ffi::Error::Success();
@@ -27,7 +33,7 @@ static ffi::Error KvF64Impl(double nu,
   const double* in   = z.typed_data();
   double* dst        = out->typed_data();
   for (int64_t i = 0; i < n; ++i) {
-    dst[i] = std::cyl_bessel_k(nu, in[i]);
+    dst[i] = BESSEL_K(nu, in[i]);
   }
   return ffi::Error::Success();
 }

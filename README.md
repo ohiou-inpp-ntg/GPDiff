@@ -95,6 +95,12 @@ GPU Version (CUDA 12):
 
 This project uses C++ extensions for high-performance Bessel function calculations. You must build these locally to match your specific Python version and Linux environment.
 
+If you are compiling on macOS or using a Conda environment, you need the Boost library for the math functions. Install it before building:
+    
+    conda install -c conda-forge boost
+
+(Note: Ubuntu/Linux users using standard gcc can skip this step as standard `<cmath>` is used).*
+
 Ensure source/kv_cpu.cc, source/kv_pybind.cc, and setup.py are in the project root directory.
 
 Run the following command:

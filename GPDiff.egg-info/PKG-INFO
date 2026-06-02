@@ -6,6 +6,7 @@ Home-page: https://github.com/cuh113/GPDiff/tree/JOSS
 Author: Yoon Gyu Lee
 Author-email: cuh113@gmail.com
 License: MIT
+License-File: LICENSE
 Requires-Dist: numpy
 Requires-Dist: jax
 Requires-Dist: scipy
@@ -14,5 +15,6 @@ Dynamic: author
 Dynamic: author-email
 Dynamic: home-page
 Dynamic: license
+Dynamic: license-file
 Dynamic: requires-dist
 Dynamic: summary
