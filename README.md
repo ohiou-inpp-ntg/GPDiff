@@ -1,8 +1,9 @@
 # GPDiff: A Gaussian process-based framework for constraining the low-density nuclear equation of state with quantified uncertainties
 
+<p><img align="right" width="480" src="./figures/GPDiff_logo_white.png">
 This repository accompanies our manuscript "A Gaussian process-based framework for constraining the low-density equation of state (EOS) with quantified uncertainties" by Lee, Kim, Zhao, and Drischler. It contains all the software to reproduce (and extend) our results. Furthermore, this repository contains the documentation of `GPDiff`, our JAX-based Gaussian process (GP) library for uncertainty quantification of the equation of state. 
 
-`GPDiff` is a Python package containing an efficient implementation of GP Regression with Google JAX. It was designed to train GPs on data with correlated EOS data and obtain arbitrary derivative information from the trained GP.
+`GPDiff` is a Python package containing an efficient implementation of GP Regression with Google JAX. It was designed to train GPs on correlated EOS data and to obtain arbitrary derivative information from the trained GP.
 
 **Features:**
     
@@ -12,8 +13,6 @@ This repository accompanies our manuscript "A Gaussian process-based framework f
 * Checking the distribution of the hyperparameters with MCMC routines
 
 See GPDiff's [docs webpage](https://cuh113.github.io/GPDiff/) for the documentation.
-
-<p><img align="right" width="480" src="./figures/GPDiff_logo_white.png">
     
 ## Prerequisites
     
@@ -70,7 +69,6 @@ and cuDNN version,
 
 Confirming Python version.
 
-
 	!python3 -V
 
 CPU Version:
@@ -125,7 +123,7 @@ Please consider citing our `GPDiff` in your research as follows:
 
 ```    
     
-## Contact and acknowledgments
+## Contact
 
 To report an issue, please use GitHub's issue tracker. For all other inquiries, please contact:
 
@@ -136,6 +134,8 @@ Ohio University
 Christian Drischler  
 Email: <drischler@ohio.edu>   
 Ohio University  
+
+## Acknowledgments
 
 This material is based upon work supported by the NSF under award PHY-2339043 and the U.S. Department of Energy, Office of Science, Office of Nuclear Physics, under the FRIB Theory Alliance award DE-SC0013617.
 This work was also in part supported by the U.S. Department of Energy, the Office of Science, the Office of Nuclear Physics, and SciDAC under Awards DE-SC00046548 and DE-AC02-05CH11231. 
