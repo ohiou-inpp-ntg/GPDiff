@@ -1,38 +1,29 @@
-# GPDiff
+# GPDiff: A Gaussian process-based framework for constraining the low-density nuclear equation of state with quantified uncertainties
 
-Welcome to Github repository for GPDiff.
+This repository accompanies our manuscript "A Gaussian process-based framework for constraining the low-density equation of state (EOS) with quantified uncertainties" by Lee, Kim, Zhao, and Drischler. It contains all the software to reproduce (and extend) our results. Furthermore, this repository contains the documentation of `GPDiff`, our JAX-based Gaussian process (GP) library for uncertainty quantification of the equation of state. 
+
+`GPDiff` is a Python package containing an efficient implementation of GP Regression with Google JAX. It was designed to train GPs on data with correlated EOS data and obtain arbitrary derivative information from the trained GP.
+
+**Features:**
+    
+* Training GP (Optimizing hyperparameters of GP) with correlated errors
+* Getting arbitrary derivative information from the Kernel
+* Automatic Differentiation with JAX used for optimization and kernel differentiation
+* Checking the distribution of the hyperparameters with MCMC routines
+
+See GPDiff's [docs webpage](https://cuh113.github.io/GPDiff/) for the documentation.
 
 <p><img align="right" width="480" src="./figures/GPDiff_logo_white.png">
-
-## <p style="text-align: center"> Implementation of Gaussian Process Regression(GPR) with JAX <p>
-
-## About
-
-GPDiff is a new package to help to train GP on the data with correlated errors, and getting arbitrary derivative information from the trained GP.
-    
-## <h1 style="text-align: right"> Author : Yoon Gyu Lee<br>Department of Physics and Astronomy<br><br>Supervisor : Prof. Christian Drischler<br><br>Collaborators : Dr. Jane Kim, Dr. Tianqi Zhao, Dr. Michael John Grosskopf<h1>
-    
-## Features
-    
-Training GP (Optimizing hyperparameters of GP) with correlated errors
-Getting arbitrary derivative information from the Kernel
-Checking the distribution of the hyperparameters with MCMC routines
-
-Automatic Differentiation from JAX was used for the optimization and kernel differentiations.
-    
-## Documentation
-    
-See GPDiff's docs webpage [here](https://cuh113.github.io/GPDiff/).
     
 ## Prerequisites
     
-Confirming python version.
+Confirming Python version.
 
     !python3 -V
 
 JAX Installation (https://github.com/google/jax#installation)
 
-In ubuntu environment,
+In the Ubuntu environment,
 
 <span style = "color:blue"> For cpu version, <span>
 
@@ -52,7 +43,7 @@ For easier installation,
     pip install --upgrade pip
     pip install --upgrade "jax[cuda12]"
     
-, or if you preinstalled copy of NVIDIA CUDA and cuDNN,
+, or if you have a preinstalled copy of NVIDIA CUDA and cuDNN,
     
     pip install --upgrade pip
     pip install --upgrade "jax[cuda12_local]"
@@ -77,7 +68,7 @@ and cuDNN version,
 
 ### 2. JAX Installation
 
-Confirming python version.
+Confirming Python version.
 
 
 	!python3 -V
@@ -119,24 +110,32 @@ Note: If you switch Python versions (e.g., 3.10 to 3.11), you must delete the .s
 
 	python3 -m ipykernel install --user --name=GPDiff --display-name "Python (GPDiff-env)"
 
-## References
+## Helpful technical references
 
-https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/index.html#cuda-major-component-versions__table-cuda-toolkit-driver-versions
+* https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/index.html#cuda-major-component-versions__table-cuda-toolkit-driver-versions
+* https://developer.nvidia.com/cuda-toolkit-archive
+* https://developer.nvidia.com/rdp/cudnn-archive (Need NVIDIA Developer Account to download)
+* https://docs.nvidia.com/deeplearning/cudnn/install-guide/index.html
 
-https://developer.nvidia.com/cuda-toolkit-archive
+## Citing GPDiff
+    
+Please consider citing our `GPDiff` in your research as follows:
+    
+```bibtex
 
-https://developer.nvidia.com/rdp/cudnn-archive (Need NVIDIA Developer Account to download)
+```    
+    
+## Contact and acknowledgments
 
-https://docs.nvidia.com/deeplearning/cudnn/install-guide/index.html
+To report an issue, please use GitHub's issue tracker. For all other inquiries, please contact:
 
-## Citing GPDIff
-    
-If you have benefited from GPDiff, please cite our software using the following format:
-    
-    
-and our explanatory paper:
-    
-    
-## Contact
-    
-To contact the GPDiff team, please send e-mail to cuh113@gmail.com or yl518521@ohio.edu
+Yoon Gyu Lee    
+Email: <yl518521@ohio.edu>   
+Ohio University   
+
+Christian Drischler  
+Email: <drischler@ohio.edu>   
+Ohio University  
+
+This material is based upon work supported by the NSF under award PHY-2339043 and the U.S. Department of Energy, Office of Science, Office of Nuclear Physics, under the FRIB Theory Alliance award DE-SC0013617.
+This work was also in part supported by the U.S. Department of Energy, the Office of Science, the Office of Nuclear Physics, and SciDAC under Awards DE-SC00046548 and DE-AC02-05CH11231. 
