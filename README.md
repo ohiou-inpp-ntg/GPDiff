@@ -5,6 +5,9 @@ This repository accompanies our manuscript "A Gaussian process-based framework f
 
 `GPDiff` is a Python package containing an efficient implementation of GP Regression with Google JAX. It was designed to train GPs on correlated EOS data and to obtain arbitrary derivative information from the trained GP.
 
+**Important Notice on Python Compatibility**
+It has been verified that the package runs stably on Python 3.10 and 3.11, so it is highly recommended to run it only on these two versions.
+
 **Features:**
     
 * Training GP (Optimizing hyperparameters of GP) with correlated errors
@@ -34,7 +37,7 @@ In the Ubuntu environment,
 Installing Commands
 
     pip install --upgrade pip
-    pip install --upgrade jax
+    pip install "jax==0.6.2" "jaxlib==0.6.2"
 
 <span style = "color:blue"> For gpu version, <span>
 
@@ -44,13 +47,13 @@ Installing Commands
 
 For easier installation,
     
-    pip install --upgrade pip
-    pip install --upgrade "jax[cuda12]"
+	pip install --upgrade pip
+    pip install "jax[cuda12]==0.6.2"
     
 , or if you have a preinstalled copy of NVIDIA CUDA and cuDNN,
     
-    pip install --upgrade pip
-    pip install --upgrade "jax[cuda12_local]"
+	pip install --upgrade pip
+    pip install "jax[cuda12_local]==0.6.2"
 
 Check the installed version of CUDA version,
 
@@ -67,8 +70,20 @@ and cuDNN version,
 	python3 -m venv env
 	source env/bin/activate
 	pip install --upgrade pip
-	pip install numpy scipy emcee matplotlib jax jaxlib optax jupyter sympy tqdm pybind11 setuptool
+	pip install numpy==1.26.4 scipy==1.15.3 emcee==3.1.4 matplotlib==3.7.1 jax==0.6.2 jaxlib==0.6.2 optax==0.2.8 jupyter==1.0.0 sympy==1.9 tqdm==4.64.1 pybind11==3.0.1 setuptools==68.2.2
 	python3 -m pip install -r requirements.txt # alternatively
+    
+For latex support in matplotlib
+
+    sudo apt-get update
+    sudo apt-get install texlive-full
+    sudo apt-get install dvipng ghostscript cm-super
+
+If you are compiling on macOS,
+
+    brew install --cask basictex # Lighter Installation
+    brew install --cask mactex # Heavier Installation
+    brew install ghostscript
 
 ### 2. JAX Installation
 
@@ -79,25 +94,27 @@ Confirming Python version.
 CPU Version:
 
 	pip install --upgrade pip
-	pip install --upgrade jax
+    pip install "jax==0.6.2" "jaxlib==0.6.2"
 
 GPU Version (CUDA 12):
 
 	pip install --upgrade pip
-	pip install --upgrade "jax[cuda12]"
+    pip install "jax[cuda12]==0.6.2"
 
 , or if you have local CUDA/cuDNN:
 
 	pip install --upgrade pip
-	pip install --upgrade "jax[cuda12_local]"
+    pip install "jax[cuda12_local]==0.6.2"
 
 ### 3. Building Custom C++ Extensions (Essential)
 
 This project uses C++ extensions for high-performance Bessel function calculations. You must build these locally to match your specific Python version and Linux environment.
 
-If you are compiling on macOS or using a Conda environment, you need the Boost library for the math functions. Install it before building:
+If you are compiling on macOS, you need the Boost library for the math functions. Install it before building:
     
-    conda install -c conda-forge boost
+    brew install boost
+	export CFLAGS="-I/opt/homebrew/include"
+    export LDFLAGS="-L/opt/homebrew/lib"
 
 (Note: Ubuntu/Linux users using standard gcc can skip this step as standard `<cmath>` is used).*
 
@@ -109,7 +126,7 @@ Run the following command:
 	
 This creates a .so file (e.g., kv_ffi.cpython-3XX-x86_64-linux-gnu.so).
 
-Note: If you switch Python versions (e.g., 3.10 to 3.11), you must delete the .so file and rebuild.
+Note: If you switch Python versions (e.g., 3.10 to 3.11), you can delete the other .so file and rebuild.
 
 ### 4. Installing GPDiff Package
 
