@@ -17,8 +17,9 @@ It has been verified that the package runs stably on Python 3.10 and 3.11, so it
 
 **Overview:**
 
-- `1_Model_Discrepancy_Kernel_Learning_Mercer_trainable_Lambda_optax.ipynb` (add description of this notebook)
-- (add descriptions of all relevant notebooks, including which figures in the manuscript they produce)
+The execution sequence of the code and detailed descriptions of each notebook (including which manuscript figures they produce) are provided in a separate document. Please refer to:
+
+* **[Code_Run_Sequence.md](./Code_Run_Sequence.md)**
 
 See GPDiff's [docs webpage](https://cuh113.github.io/GPDiff/) for the documentation.
     
@@ -113,8 +114,9 @@ This project uses C++ extensions for high-performance Bessel function calculatio
 If you are compiling on macOS, you need the Boost library for the math functions. Install it before building:
     
     brew install boost
-	export CFLAGS="-I/opt/homebrew/include"
-    export LDFLAGS="-L/opt/homebrew/lib"
+    export CFLAGS="-I/opt/homebrew/opt/boost/include"
+    export CXXFLAGS="-I/opt/homebrew/opt/boost/include"
+    export LDFLAGS="-L/opt/homebrew/opt/boost/lib"
 
 (Note: Ubuntu/Linux users using standard gcc can skip this step as standard `<cmath>` is used).*
 
@@ -123,6 +125,10 @@ Ensure source/kv_cpu.cc, source/kv_pybind.cc, and setup.py are in the project ro
 Run the following command:
 
 	python setup_ffi.py build_ext --inplace
+
+If the build fails or you have globally overridden your default C/C++ compilers in your environment, force the build to use the default Apple Clang compiler to ensure compatibility with JAX:
+
+    CC=/usr/bin/clang CXX=/usr/bin/clang++ python setup_ffi.py build_ext --inplace
 	
 This creates a .so file (e.g., kv_ffi.cpython-3XX-x86_64-linux-gnu.so).
 
