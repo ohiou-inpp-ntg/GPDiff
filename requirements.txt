@@ -40,7 +40,6 @@ decorator==5.1.1
 defusedxml==0.7.1
 deprecat==2.1.1
 dill==0.3.7
-distro-info==1.1+ubuntu0.1
 docutils==0.21.2
 emcee==3.1.4
 entrypoints==0.4
@@ -157,9 +156,7 @@ pyparsing==2.4.7
 pyproject_hooks==1.2.0
 pyrsistent==0.19.3
 pytest==7.3.1
-python-apt==2.4.0+ubuntu2
 python-dateutil==2.8.2
-python-debian==0.1.43+ubuntu1.1
 python-json-logger==2.0.7
 pythran==0.10.0
 pytz==2022.1
@@ -208,9 +205,7 @@ tqdm==4.64.1
 traitlets==5.9.0
 typing_extensions==4.5.0
 tzdata==2023.3
-ubuntu-advantage-tools==8001
 ufoLib2==0.13.1
-ufw==0.36.1
 unicodedata2==14.0.0
 uri-template==1.2.0
 urllib3==1.26.14
