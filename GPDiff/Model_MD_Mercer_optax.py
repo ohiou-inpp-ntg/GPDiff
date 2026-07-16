@@ -1724,30 +1724,57 @@ class GPModel_MD:
         
         return loss, processed_unit, self._params_fit, self._basis_fit    
     
-    def mean_function_expression_nD(self, order : Tuple[Tuple[int,...], ...]):
+    def mean_function_expression_nD(self, order: Tuple[Tuple[int, ...], ...], include_log: bool = None):
         """Assigning (predefined) mean function from the basis functions and the coefficients for the model.
         
         Keyword arguments:
         
         :param order: Tuple[Tuple[int,...], ...] -- derivative information for interest, shape = (number_of_derivatives, n)) -> Tuple[Tuple[int,...], ...] for jitting
-
+        :param include_log: bool -- (Optional) Flag to process logarithmic terms. 
+                                    If None, automatically inferred from the shape of basis_fit (checks if columns == 2 * n).
         """
         
         fstring = "0"
         
+        # 1. Automatically determine the mode if include_log is None
+        if include_log is None:
+            # Check if the number of columns in basis_fit is twice the number of variables (n)
+            is_log_mode = (self._basis_fit.shape[1] == 2 * self._n)
+        else:
+            is_log_mode = include_log
+            
+            # Safety check: if explicitly set to True, ensure the array shape is correct
+            if is_log_mode and self._basis_fit.shape[1] != 2 * self._n:
+                raise ValueError(f"Log mode requires basis_fit to have {2 * self._n} columns, but got {self._basis_fit.shape[1]}")
+
+        # 2. Loop through parameters to construct the string representation of the function
         for i in range(self._params_fit.shape[0]):
             if self._params_fit[i] == 0:
                 continue
-            else :
+            else:
                 if i == 0:
                     fstring = f"{self._params_fit[i]}"
                 else:
                     fstring += f" + {self._params_fit[i]}"
                 
-                for j in range(self._n):
-                    if self._basis_fit[i, j] != 0.0:
-                        fstring += f" * x{j} ** {self._basis_fit[i, j]}"
+                if is_log_mode:
+                    # [New Logic] Process the 2n array where polynomial and log powers alternate
+                    for j in range(self._n):
+                        poly_power = self._basis_fit[i, 2 * j]      # Even index: polynomial power
+                        log_power = self._basis_fit[i, 2 * j + 1]   # Odd index: logarithmic power
+                        
+                        if poly_power != 0.0:
+                            fstring += f" * x{j} ** {poly_power}"
+                        if log_power != 0.0:
+                            # Note: log(x{j}) is used here; adjust to log(abs(x{j})) if negative domains are expected
+                            fstring += f" * log(abs(x{j})) ** {log_power}"
+                else:
+                    # [Original Logic] Process the n array with only polynomial powers
+                    for j in range(self._n):
+                        if self._basis_fit[i, j] != 0.0:
+                            fstring += f" * x{j} ** {self._basis_fit[i, j]}"
 
+        # --- The rest of the SymPy processing remains identical ---
         def func_0(*tup):
             return tup[0] * 0.0
 
@@ -1755,30 +1782,48 @@ class GPModel_MD:
         
         list_x = []
         for i in range(self._n):
-            x = symbols(f"x{i}")
+            x = symbols(f"x{i}", real=True)
             list_x.append(x)
+
+        local_dict = {f"x{i}": list_x[i] for i in range(self._n)}
+        expr = sympify(fstring, locals=local_dict)
 
         for i in range(len(order)):
             eval_s = ""
             for j in range(self._n):
                 eval_s += "".join(["Derivative("]*order[i][j])
-            eval_s += "fstring"
+            eval_s += "expr"
             for j in range(self._n):
                 eval_s += "".join([f", list_x[{j}]).doit()"]*order[i][j])
+            eval_s += ".simplify()"
             temp.append(str(eval(eval_s)))
         
-        eval_s = f"x{0}"
-        for i in range(1, self._n):
-            eval_s += f",x{i}"
+        #eval_s = f"x{0}"
+        #for i in range(len(order)):
+        #    eval_s = ""
+        #    for j in range(self._n):
+        #        eval_s += "".join(["Derivative("]*order[i][j])
+        #    eval_s += "fstring"
+        #    for j in range(self._n):
+        #        eval_s += "".join([f", list_x[{j}]).doit()"]*order[i][j])
+        #    temp.append(str(eval(eval_s)))
+        
+        #eval_s = f"x{0}"
+        #for i in range(1, self._n):
+        #    eval_s += f",x{i}"
 
-        var = symbols(eval_s)
+        #var = symbols(eval_s)
+        #var = symbols(eval_s, real=True, positive=True)
+        var = tuple(list_x)
         
         mean_function = []
+        mean_function_sympy = []
 
         for i in range(len(order)):
-            #mean_function.append(lambdify(var, temp[i]))
+            # mean_function.append(lambdify(var, temp[i]))
             if temp[i] == '0':
                 mean_function.append(func_0)
+                mean_function_sympy.append(func_0)
             else:
                 sw = False
                 for j in range(self._n):
@@ -1790,12 +1835,16 @@ class GPModel_MD:
                     def func_const(*tup):
                         return tup[0] * 0.0 + const_func
                     mean_function.append(func_const)
+                    mean_function_sympy.append(func_const)
                 else:
-                    mean_function.append(lambdify(var, temp[i]))
+                    func_num = lambdify(var, temp[i], modules=[{"Abs": np.abs, "abs": np.abs, "log": lambda x: np.log(np.where(x == 0, 1e-15, x)), "sign": np.sign, "DiracDelta": lambda x: np.zeros_like(x)}, "numpy"])
+                    func_sym = lambdify(var, temp[i], modules=[{"Abs": sympy.Abs, "abs": sympy.Abs, "log": sympy.log, "sign": sympy.sign, "DiracDelta": sympy.DiracDelta}, "sympy"])
+                    mean_function.append(func_num)
+                    mean_function_sympy.append(func_sym)
         
         self._mean_function = mean_function
         
-        return
+        return mean_function_sympy
     
 @jit
 def Loss_function(coeff_param : jnp.ndarray, func: jnp.ndarray, y_diff : jnp.ndarray):
