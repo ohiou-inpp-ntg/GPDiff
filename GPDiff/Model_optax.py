@@ -1374,7 +1374,7 @@ class GPModel:
                     mean_function.append(func_const)
                     mean_function_sympy.append(func_const)
                 else:
-                    func_num = lambdify(var, temp[i], modules=[{"Abs": np.abs, "abs": np.abs, "log": lambda x: np.log(np.where(x == 0, 1e-15, x)), "sign": np.sign, "DiracDelta": lambda x: np.zeros_like(x)}, "numpy"])
+                    func_num = lambdify(var, temp[i], modules=[{"Abs": jnp.abs, "abs": jnp.abs, "log": lambda x: jnp.log(jnp.where(x == 0, 1e-15, x)), "sign": jnp.sign, "DiracDelta": lambda x: jnp.zeros_like(x)}, "numpy"])
                     func_sym = lambdify(var, temp[i], modules=[{"Abs": sympy.Abs, "abs": sympy.Abs, "log": sympy.log, "sign": sympy.sign, "DiracDelta": sympy.DiracDelta}, "sympy"])
                     mean_function.append(func_num)
                     mean_function_sympy.append(func_sym)
