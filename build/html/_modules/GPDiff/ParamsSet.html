@@ -6,15 +6,15 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GPDiff.ParamsSet &mdash; GPDiff 1.0.0 documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=80d5e7a1" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="../../_static/documentation_options.js?v=8d563738"></script>
-      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
-      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" /> 
@@ -84,32 +84,32 @@
   <h1>Source code for GPDiff.ParamsSet</h1><div class="highlight"><pre>
 <span></span><span class="sd">&quot;&quot;&quot;Import JAX&quot;&quot;&quot;</span>
 
-<span class="kn">import</span> <span class="nn">jax.numpy</span> <span class="k">as</span> <span class="nn">jnp</span>
-<span class="kn">import</span> <span class="nn">jax</span>
-<span class="kn">from</span> <span class="nn">jax</span> <span class="kn">import</span> <span class="n">grad</span><span class="p">,</span> <span class="n">jit</span><span class="p">,</span> <span class="n">vmap</span>
-<span class="kn">from</span> <span class="nn">jax</span> <span class="kn">import</span> <span class="n">config</span>
-<span class="kn">from</span> <span class="nn">jax</span> <span class="kn">import</span> <span class="n">tree_util</span>
-<span class="kn">from</span> <span class="nn">abc</span> <span class="kn">import</span> <span class="n">ABC</span><span class="p">,</span> <span class="n">abstractmethod</span>
-<span class="kn">from</span> <span class="nn">functools</span> <span class="kn">import</span> <span class="n">cached_property</span>
-<span class="kn">from</span> <span class="nn">dataclasses</span> <span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">fields</span>
-<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jax.numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">jnp</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jax</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">jax</span><span class="w"> </span><span class="kn">import</span> <span class="n">grad</span><span class="p">,</span> <span class="n">jit</span><span class="p">,</span> <span class="n">vmap</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">jax</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">jax</span><span class="w"> </span><span class="kn">import</span> <span class="n">tree_util</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">ABC</span><span class="p">,</span> <span class="n">abstractmethod</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">cached_property</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">fields</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
-<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Dict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Dict</span>
 
 <div class="viewcode-block" id="fmt_arr">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.fmt_arr">[docs]</a>
-<span class="k">def</span> <span class="nf">fmt_arr</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="mi">6</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">fmt_arr</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="mi">6</span><span class="p">):</span>
     <span class="n">arr</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span>
     <span class="k">return</span> <span class="s2">&quot;[&quot;</span> <span class="o">+</span> <span class="s2">&quot;, &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="si">:</span><span class="s2">.</span><span class="si">{</span><span class="n">precision</span><span class="si">}</span><span class="s2">g</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">arr</span><span class="p">)</span> <span class="o">+</span> <span class="s2">&quot;]&quot;</span></div>
 
 
 <div class="viewcode-block" id="PyTreeNode">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.PyTreeNode">[docs]</a>
-<span class="k">class</span> <span class="nc">PyTreeNode</span><span class="p">(</span><span class="n">ABC</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PyTreeNode</span><span class="p">(</span><span class="n">ABC</span><span class="p">):</span>
 <div class="viewcode-block" id="PyTreeNode.tree_flatten">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.PyTreeNode.tree_flatten">[docs]</a>
     <span class="nd">@abstractmethod</span>
-    <span class="k">def</span> <span class="nf">tree_flatten</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tree_flatten</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">pass</span></div>
 
 
@@ -117,14 +117,14 @@
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.PyTreeNode.tree_unflatten">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="nd">@abstractmethod</span>
-    <span class="k">def</span> <span class="nf">tree_unflatten</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tree_unflatten</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">):</span>
         <span class="k">pass</span></div>
 
 
 <div class="viewcode-block" id="PyTreeNode.register">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.PyTreeNode.register">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span> <span class="nf">register</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
         <span class="n">tree_util</span><span class="o">.</span><span class="n">register_pytree_node_class</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span></div>
 </div>
 
@@ -135,11 +135,11 @@
 
 <span class="sd">&quot;&quot;&quot;Import NamedTuple&quot;&quot;&quot;</span>
 
-<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">NamedTuple</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NamedTuple</span>
 
 <div class="viewcode-block" id="Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Params">[docs]</a>
-<span class="k">class</span> <span class="nc">Params</span><span class="p">(</span><span class="n">PyTreeNode</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Params</span><span class="p">(</span><span class="n">PyTreeNode</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The General parameters</span>
 <span class="sd">    </span>
 <span class="sd">    </span>
@@ -149,27 +149,27 @@
     
 <div class="viewcode-block" id="Params.initialize">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Params.initialize">[docs]</a>
-    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span></div>
 
     
 <div class="viewcode-block" id="Params.tree_flatten">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Params.tree_flatten">[docs]</a>
-    <span class="k">def</span> <span class="nf">tree_flatten</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tree_flatten</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_field_names</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_field_names</span></div>
 
     
 <div class="viewcode-block" id="Params.tree_unflatten">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Params.tree_unflatten">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span> <span class="nf">tree_unflatten</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tree_unflatten</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">)))</span></div>
 
     
 <div class="viewcode-block" id="Params.register">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Params.register">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span> <span class="nf">register</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
         <span class="n">tree_util</span><span class="o">.</span><span class="n">register_pytree_node_class</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span></div>
 </div>
 
@@ -177,7 +177,7 @@
 <div class="viewcode-block" id="NoParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.NoParams">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span> <span class="nc">NoParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">NoParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The parameters for FixedNoiseKernel</span>
 <span class="sd">    </span>
 <span class="sd">    </span>
@@ -188,13 +188,13 @@
     
     <span class="n">empty</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span>
         
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">empty</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">empty</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">empty</span> <span class="o">=</span> <span class="n">empty</span>
         <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="n">_field_names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
     
 <div class="viewcode-block" id="NoParams.process_unit">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.NoParams.process_unit">[docs]</a>
-    <span class="k">def</span> <span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Print the factors.&quot;&quot;&quot;</span>
         
         <span class="k">return</span> <span class="kc">None</span></div>
@@ -202,21 +202,21 @@
     
 <div class="viewcode-block" id="NoParams.save_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.NoParams.save_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="kc">None</span></div>
 
     
 <div class="viewcode-block" id="NoParams.load_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.NoParams.load_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Load the paramter information&quot;&quot;&quot;</span>
         <span class="k">return</span></div>
 
     
 <div class="viewcode-block" id="NoParams.print_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.NoParams.print_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;None&quot;</span><span class="p">)</span>
         <span class="k">return</span></div>
 </div>
@@ -227,7 +227,7 @@
 <div class="viewcode-block" id="LambdaParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.LambdaParams">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span> <span class="nc">LambdaParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">LambdaParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The parameters for Lambda Kernel (No sigma for RBF Kernel)</span>
 <span class="sd">    </span>
 <span class="sd">    </span>
@@ -240,13 +240,13 @@
     
     <span class="n">loglamb</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span>
         
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">loglamb</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">loglamb</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span> <span class="o">=</span> <span class="n">loglamb</span>
         <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="n">_field_names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
     
 <div class="viewcode-block" id="LambdaParams.process_unit">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.LambdaParams.process_unit">[docs]</a>
-    <span class="k">def</span> <span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Print the factors.&quot;&quot;&quot;</span>
         <span class="n">lamb</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span><span class="p">)</span>
         
@@ -255,7 +255,7 @@
     
 <div class="viewcode-block" id="LambdaParams.save_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.LambdaParams.save_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="n">np</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_loglamb.npy&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span><span class="p">)</span>
         <span class="k">return</span></div>
@@ -263,7 +263,7 @@
     
 <div class="viewcode-block" id="LambdaParams.load_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.LambdaParams.load_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_loglamb.npy&quot;</span><span class="p">)</span>
         <span class="k">return</span></div>
@@ -271,7 +271,7 @@
     
 <div class="viewcode-block" id="LambdaParams.print_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.LambdaParams.print_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Length Scale λ = </span><span class="si">{</span><span class="n">fmt_arr</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span><span class="p">))</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
         <span class="k">return</span></div>
 </div>
@@ -281,7 +281,7 @@
     
 <div class="viewcode-block" id="initialize_LambdaParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.initialize_LambdaParams">[docs]</a>
-<span class="k">def</span> <span class="nf">initialize_LambdaParams</span><span class="p">(</span><span class="n">n_value</span> <span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LambdaParams</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">initialize_LambdaParams</span><span class="p">(</span><span class="n">n_value</span> <span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LambdaParams</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Pre-Initialization&quot;&quot;&quot;</span>
     
     <span class="n">loglamb</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n_value</span><span class="p">)</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span>
@@ -292,7 +292,7 @@
 <div class="viewcode-block" id="WhiteNoiseParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.WhiteNoiseParams">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span> <span class="nc">WhiteNoiseParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">WhiteNoiseParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The parameters for WhiteNoiseKernel</span>
 <span class="sd">    </span>
 <span class="sd">    </span>
@@ -303,13 +303,13 @@
     
     <span class="n">lognoise</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span>
         
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lognoise</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lognoise</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">lognoise</span> <span class="o">=</span> <span class="n">lognoise</span>
         <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="n">_field_names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
     
 <div class="viewcode-block" id="WhiteNoiseParams.process_unit">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.WhiteNoiseParams.process_unit">[docs]</a>
-    <span class="k">def</span> <span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Print the factors.&quot;&quot;&quot;</span>
         <span class="n">noise</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lognoise</span><span class="p">)</span> 
         
@@ -318,7 +318,7 @@
     
 <div class="viewcode-block" id="WhiteNoiseParams.save_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.WhiteNoiseParams.save_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="n">np</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_lognoise.npy&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">lognoise</span><span class="p">)</span>
         <span class="k">return</span></div>
@@ -326,7 +326,7 @@
     
 <div class="viewcode-block" id="WhiteNoiseParams.load_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.WhiteNoiseParams.load_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">lognoise</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_lognoise.npy&quot;</span><span class="p">)</span>
         <span class="k">return</span></div>
@@ -334,7 +334,7 @@
     
 <div class="viewcode-block" id="WhiteNoiseParams.print_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.WhiteNoiseParams.print_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;White Noise σ = </span><span class="si">{</span><span class="n">fmt_arr</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lognoise</span><span class="p">))</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
         <span class="k">return</span></div>
 </div>
@@ -345,7 +345,7 @@
 <div class="viewcode-block" id="MaternParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.MaternParams">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span> <span class="nc">MaternParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">MaternParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The parameters for Matern Kernel</span>
 <span class="sd">    </span>
 <span class="sd">    </span>
@@ -360,14 +360,14 @@
     <span class="n">loglamb</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">logsigma</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span>
         
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">loglamb</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">logsigma</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">loglamb</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">logsigma</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span> <span class="o">=</span> <span class="n">loglamb</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span> <span class="o">=</span> <span class="n">logsigma</span>
         <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="n">_field_names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
     
 <div class="viewcode-block" id="MaternParams.process_unit">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.MaternParams.process_unit">[docs]</a>
-    <span class="k">def</span> <span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Print the factors.&quot;&quot;&quot;</span>
         <span class="n">lamb</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span><span class="p">)</span>
         <span class="n">sigma</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span><span class="p">)</span>    
@@ -377,7 +377,7 @@
     
 <div class="viewcode-block" id="MaternParams.save_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.MaternParams.save_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="n">np</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_loglamb.npy&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span><span class="p">)</span>
         <span class="n">np</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_logsigma.npy&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span><span class="p">)</span>
@@ -386,7 +386,7 @@
     
 <div class="viewcode-block" id="MaternParams.load_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.MaternParams.load_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_loglamb.npy&quot;</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_logsigma.npy&quot;</span><span class="p">)</span>
@@ -395,7 +395,7 @@
     
 <div class="viewcode-block" id="MaternParams.print_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.MaternParams.print_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Length Scale λ = </span><span class="si">{</span><span class="n">fmt_arr</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span><span class="p">))</span><span class="si">}</span><span class="s2">, Signal Variance σ = </span><span class="si">{</span><span class="n">fmt_arr</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span><span class="p">))</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
         <span class="k">return</span></div>
 </div>
@@ -405,7 +405,7 @@
 
 <div class="viewcode-block" id="initialize_MaternParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.initialize_MaternParams">[docs]</a>
-<span class="k">def</span> <span class="nf">initialize_MaternParams</span><span class="p">(</span><span class="n">n_value</span> <span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MaternParams</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">initialize_MaternParams</span><span class="p">(</span><span class="n">n_value</span> <span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MaternParams</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Pre-Initialization&quot;&quot;&quot;</span>
     
     <span class="n">loglamb</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n_value</span><span class="p">)</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span>
@@ -417,7 +417,7 @@
 <div class="viewcode-block" id="RBFParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.RBFParams">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span> <span class="nc">RBFParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">RBFParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The parameters for RBF Kernel</span>
 <span class="sd">    </span>
 <span class="sd">    </span>
@@ -432,14 +432,14 @@
     <span class="n">loglamb</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">logsigma</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span>
         
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">loglamb</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">logsigma</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">loglamb</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">logsigma</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span> <span class="o">=</span> <span class="n">loglamb</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span> <span class="o">=</span> <span class="n">logsigma</span>
         <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="n">_field_names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
     
 <div class="viewcode-block" id="RBFParams.process_unit">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.RBFParams.process_unit">[docs]</a>
-    <span class="k">def</span> <span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Print the factors.&quot;&quot;&quot;</span>
         <span class="n">lamb</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span><span class="p">)</span>
         <span class="n">sigma</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span><span class="p">)</span>    
@@ -449,7 +449,7 @@
     
 <div class="viewcode-block" id="RBFParams.save_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.RBFParams.save_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="n">np</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_loglamb.npy&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span><span class="p">)</span>
         <span class="n">np</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_logsigma.npy&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span><span class="p">)</span>
@@ -458,7 +458,7 @@
     
 <div class="viewcode-block" id="RBFParams.load_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.RBFParams.load_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_loglamb.npy&quot;</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_logsigma.npy&quot;</span><span class="p">)</span>
@@ -467,7 +467,7 @@
     
 <div class="viewcode-block" id="RBFParams.print_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.RBFParams.print_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Length Scale λ = </span><span class="si">{</span><span class="n">fmt_arr</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span><span class="p">))</span><span class="si">}</span><span class="s2">, Signal Variance σ = </span><span class="si">{</span><span class="n">fmt_arr</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span><span class="p">))</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
         <span class="k">return</span></div>
 </div>
@@ -477,7 +477,7 @@
 
 <div class="viewcode-block" id="initialize_RBFParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.initialize_RBFParams">[docs]</a>
-<span class="k">def</span> <span class="nf">initialize_RBFParams</span><span class="p">(</span><span class="n">n_value</span> <span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RBFParams</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">initialize_RBFParams</span><span class="p">(</span><span class="n">n_value</span> <span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RBFParams</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Pre-Initialization&quot;&quot;&quot;</span>
     
     <span class="n">loglamb</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n_value</span><span class="p">)</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span>
@@ -489,7 +489,7 @@
 <div class="viewcode-block" id="RQParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.RQParams">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span> <span class="nc">RQParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">RQParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The parameters for Rational Quadratic Kernel</span>
 <span class="sd">    </span>
 <span class="sd">    </span>
@@ -506,7 +506,7 @@
     <span class="n">logsigma</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span>
     <span class="n">logalpha</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span>
         
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">loglamb</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">logsigma</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="n">logalpha</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">loglamb</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">logsigma</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="n">logalpha</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span> <span class="o">=</span> <span class="n">loglamb</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span> <span class="o">=</span> <span class="n">logsigma</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">logalpha</span> <span class="o">=</span> <span class="n">logalpha</span>
@@ -514,7 +514,7 @@
     
 <div class="viewcode-block" id="RQParams.process_unit">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.RQParams.process_unit">[docs]</a>
-    <span class="k">def</span> <span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Print the factors.&quot;&quot;&quot;</span>
         <span class="n">lamb</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span><span class="p">)</span>
         <span class="n">sigma</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span><span class="p">)</span>
@@ -525,7 +525,7 @@
     
 <div class="viewcode-block" id="RQParams.save_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.RQParams.save_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="n">np</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_loglamb.npy&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span><span class="p">)</span>
         <span class="n">np</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_logsigma.npy&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span><span class="p">)</span>
@@ -536,7 +536,7 @@
     
 <div class="viewcode-block" id="RQParams.load_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.RQParams.load_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_loglamb.npy&quot;</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_logsigma.npy&quot;</span><span class="p">)</span>
@@ -546,7 +546,7 @@
     
 <div class="viewcode-block" id="RQParams.print_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.RQParams.print_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Length Scale λ = </span><span class="si">{</span><span class="n">fmt_arr</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">loglamb</span><span class="p">))</span><span class="si">}</span><span class="s2">, Signal Variance σ = </span><span class="si">{</span><span class="n">fmt_arr</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">logsigma</span><span class="p">))</span><span class="si">}</span><span class="s2">, Shape Parameter α = </span><span class="si">{</span><span class="n">fmt_arr</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">logalpha</span><span class="p">))</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
         <span class="k">return</span></div>
 </div>
@@ -556,7 +556,7 @@
 
 <div class="viewcode-block" id="initialize_RQParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.initialize_RQParams">[docs]</a>
-<span class="k">def</span> <span class="nf">initialize_RQParams</span><span class="p">(</span><span class="n">n_value</span> <span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RQParams</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">initialize_RQParams</span><span class="p">(</span><span class="n">n_value</span> <span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RQParams</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Pre-Initialization&quot;&quot;&quot;</span>
     
     <span class="n">loglamb</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n_value</span><span class="p">)</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span>
@@ -569,7 +569,7 @@
 <div class="viewcode-block" id="PolyParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.PolyParams">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span> <span class="nc">PolyParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PolyParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The parameters for Poly Kernel (Only one order(y=x^n), If you want to implement more general polynomial kernel, you can use multi_Kernel_Params(multi_sum_Kernel) with multiple PolyParams with different orders.)</span>
 <span class="sd">    </span>
 <span class="sd">    </span>
@@ -582,13 +582,13 @@
     
     <span class="n">logcoeff</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span>
         
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">logcoeff</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">logcoeff</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">float64</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">logcoeff</span> <span class="o">=</span> <span class="n">logcoeff</span>
         <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="n">_field_names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
     
 <div class="viewcode-block" id="PolyParams.process_unit">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.PolyParams.process_unit">[docs]</a>
-    <span class="k">def</span> <span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Print the factors.&quot;&quot;&quot;</span>
         <span class="n">coeff</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">logcoeff</span><span class="p">)</span>    
         
@@ -597,7 +597,7 @@
     
 <div class="viewcode-block" id="PolyParams.save_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.PolyParams.save_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="n">np</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_logcoeff.npy&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">logcoeff</span><span class="p">)</span>
         <span class="k">return</span></div>
@@ -605,7 +605,7 @@
     
 <div class="viewcode-block" id="PolyParams.load_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.PolyParams.load_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">logcoeff</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_logcoeff.npy&quot;</span><span class="p">)</span>
         <span class="k">return</span></div>
@@ -613,7 +613,7 @@
     
 <div class="viewcode-block" id="PolyParams.print_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.PolyParams.print_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Coeff σ = </span><span class="si">{</span><span class="n">fmt_arr</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">logcoeff</span><span class="p">))</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
         <span class="k">return</span></div>
 </div>
@@ -623,7 +623,7 @@
     
 <div class="viewcode-block" id="initialize_PolyParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.initialize_PolyParams">[docs]</a>
-<span class="k">def</span> <span class="nf">initialize_PolyParams</span><span class="p">(</span><span class="n">n_value</span> <span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PolyParams</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">initialize_PolyParams</span><span class="p">(</span><span class="n">n_value</span> <span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PolyParams</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Pre-Initialization&quot;&quot;&quot;</span>
     
     <span class="n">logcoeff</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n_value</span><span class="p">)</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span>
@@ -634,7 +634,7 @@
 <div class="viewcode-block" id="Trainable_multi_Kernel_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Trainable_multi_Kernel_Params">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span> <span class="nc">Trainable_multi_Kernel_Params</span><span class="p">(</span><span class="n">PyTreeNode</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Trainable_multi_Kernel_Params</span><span class="p">(</span><span class="n">PyTreeNode</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The parameters for trainable multi Kernel (For Deviation Kernel, and for training. After training, it can be converted to multi_Kernel_Params, especially sum of the kernels with constant weights.)</span>
 <span class="sd">    </span>
 <span class="sd">    </span>
@@ -649,14 +649,14 @@
     <span class="n">coeff_list</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">_field_names</span> <span class="o">=</span> <span class="kc">None</span>
         
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">params_list</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="s1">&#39;Params&#39;</span><span class="p">,</span> <span class="s1">&#39;multi_Kernel_Params&#39;</span><span class="p">]],</span> <span class="n">coeff_list</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">array</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">params_list</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="s1">&#39;Params&#39;</span><span class="p">,</span> <span class="s1">&#39;multi_Kernel_Params&#39;</span><span class="p">]],</span> <span class="n">coeff_list</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">array</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span> <span class="o">=</span> <span class="n">params_list</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">coeff_list</span> <span class="o">=</span> <span class="n">coeff_list</span>
         <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="n">_field_names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
         
 <div class="viewcode-block" id="Trainable_multi_Kernel_Params.process_unit">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Trainable_multi_Kernel_Params.process_unit">[docs]</a>
-    <span class="k">def</span> <span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Print the factors.&quot;&quot;&quot;</span>
         <span class="n">tup_list</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
@@ -667,7 +667,7 @@
     
 <div class="viewcode-block" id="Trainable_multi_Kernel_Params.save_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Trainable_multi_Kernel_Params.save_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">save_Params</span><span class="p">(</span><span class="n">filename</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">&quot;_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">th&quot;</span><span class="p">)</span>
@@ -678,7 +678,7 @@
     
 <div class="viewcode-block" id="Trainable_multi_Kernel_Params.load_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Trainable_multi_Kernel_Params.load_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">load_Params</span><span class="p">(</span><span class="n">filename</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">&quot;_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">th&quot;</span><span class="p">)</span>
@@ -688,7 +688,7 @@
     
 <div class="viewcode-block" id="Trainable_multi_Kernel_Params.print_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Trainable_multi_Kernel_Params.print_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">th Kernel&quot;</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">print_Params</span><span class="p">()</span>
@@ -698,14 +698,14 @@
 
 <div class="viewcode-block" id="Trainable_multi_Kernel_Params.tree_flatten">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Trainable_multi_Kernel_Params.tree_flatten">[docs]</a>
-    <span class="k">def</span> <span class="nf">tree_flatten</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tree_flatten</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_field_names</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_field_names</span></div>
 
     
 <div class="viewcode-block" id="Trainable_multi_Kernel_Params.tree_unflatten">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Trainable_multi_Kernel_Params.tree_unflatten">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span> <span class="nf">tree_unflatten</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tree_unflatten</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">)))</span></div>
 </div>
 
@@ -715,7 +715,7 @@
 <div class="viewcode-block" id="multi_Kernel_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_Kernel_Params">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span> <span class="nc">multi_Kernel_Params</span><span class="p">(</span><span class="n">PyTreeNode</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">multi_Kernel_Params</span><span class="p">(</span><span class="n">PyTreeNode</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The parameters for multi Kernel (sum or product of kernels)</span>
 <span class="sd">    </span>
 <span class="sd">    </span>
@@ -729,13 +729,13 @@
     <span class="n">params_list</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="s1">&#39;Params&#39;</span><span class="p">,</span> <span class="s1">&#39;multi_Kernel_Params&#39;</span><span class="p">]]</span>
     <span class="n">_field_names</span> <span class="o">=</span> <span class="kc">None</span>
         
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">params_list</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="s1">&#39;Params&#39;</span><span class="p">,</span> <span class="s1">&#39;multi_Kernel_Params&#39;</span><span class="p">]]):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">params_list</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="s1">&#39;Params&#39;</span><span class="p">,</span> <span class="s1">&#39;multi_Kernel_Params&#39;</span><span class="p">]]):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span> <span class="o">=</span> <span class="n">params_list</span>
         <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="n">_field_names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
         
 <div class="viewcode-block" id="multi_Kernel_Params.process_unit">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_Kernel_Params.process_unit">[docs]</a>
-    <span class="k">def</span> <span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Print the factors.&quot;&quot;&quot;</span>
         <span class="n">tup_list</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
@@ -746,7 +746,7 @@
     
 <div class="viewcode-block" id="multi_Kernel_Params.save_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_Kernel_Params.save_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">save_Params</span><span class="p">(</span><span class="n">filename</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">&quot;_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">th&quot;</span><span class="p">)</span>
@@ -756,7 +756,7 @@
     
 <div class="viewcode-block" id="multi_Kernel_Params.load_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_Kernel_Params.load_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">load_Params</span><span class="p">(</span><span class="n">filename</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">&quot;_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">th&quot;</span><span class="p">)</span>
@@ -766,7 +766,7 @@
     
 <div class="viewcode-block" id="multi_Kernel_Params.print_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_Kernel_Params.print_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">th Kernel&quot;</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">print_Params</span><span class="p">()</span>
@@ -775,14 +775,14 @@
 
 <div class="viewcode-block" id="multi_Kernel_Params.tree_flatten">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_Kernel_Params.tree_flatten">[docs]</a>
-    <span class="k">def</span> <span class="nf">tree_flatten</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tree_flatten</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_field_names</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_field_names</span></div>
 
     
 <div class="viewcode-block" id="multi_Kernel_Params.tree_unflatten">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_Kernel_Params.tree_unflatten">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span> <span class="nf">tree_unflatten</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tree_unflatten</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">)))</span></div>
 </div>
 
@@ -792,7 +792,7 @@
 <div class="viewcode-block" id="multi_CS_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_CS_Params">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span> <span class="nc">multi_CS_Params</span><span class="p">(</span><span class="n">PyTreeNode</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">multi_CS_Params</span><span class="p">(</span><span class="n">PyTreeNode</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The parameters for multi CS Kernel</span>
 <span class="sd">    </span>
 <span class="sd">    </span>
@@ -806,13 +806,13 @@
     <span class="n">params_list</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="s1">&#39;Params&#39;</span><span class="p">,</span> <span class="s1">&#39;multi_Kernel_Params&#39;</span><span class="p">]]</span>
     <span class="n">_field_names</span> <span class="o">=</span> <span class="kc">None</span>
         
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">params_list</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="s1">&#39;Params&#39;</span><span class="p">,</span> <span class="s1">&#39;multi_Kernel_Params&#39;</span><span class="p">]]):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">params_list</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="s1">&#39;Params&#39;</span><span class="p">,</span> <span class="s1">&#39;multi_Kernel_Params&#39;</span><span class="p">]]):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span> <span class="o">=</span> <span class="n">params_list</span>
         <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="n">_field_names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
         
 <div class="viewcode-block" id="multi_CS_Params.process_unit">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_CS_Params.process_unit">[docs]</a>
-    <span class="k">def</span> <span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Print the factors.&quot;&quot;&quot;</span>
         <span class="n">tup_list</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
@@ -823,7 +823,7 @@
     
 <div class="viewcode-block" id="multi_CS_Params.save_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_CS_Params.save_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">save_Params</span><span class="p">(</span><span class="n">filename</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">&quot;_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">th&quot;</span><span class="p">)</span>
@@ -833,7 +833,7 @@
     
 <div class="viewcode-block" id="multi_CS_Params.load_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_CS_Params.load_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">load_Params</span><span class="p">(</span><span class="n">filename</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">&quot;_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">th&quot;</span><span class="p">)</span>
@@ -843,7 +843,7 @@
     
 <div class="viewcode-block" id="multi_CS_Params.print_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_CS_Params.print_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">th Kernel&quot;</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">print_Params</span><span class="p">()</span>
@@ -852,14 +852,14 @@
 
 <div class="viewcode-block" id="multi_CS_Params.tree_flatten">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_CS_Params.tree_flatten">[docs]</a>
-    <span class="k">def</span> <span class="nf">tree_flatten</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tree_flatten</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_field_names</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_field_names</span></div>
 
     
 <div class="viewcode-block" id="multi_CS_Params.tree_unflatten">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_CS_Params.tree_unflatten">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span> <span class="nf">tree_unflatten</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tree_unflatten</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">)))</span></div>
 </div>
 
@@ -869,7 +869,7 @@
 <div class="viewcode-block" id="multi_CS_flexible_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_CS_flexible_Params">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span> <span class="nc">multi_CS_flexible_Params</span><span class="p">(</span><span class="n">PyTreeNode</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">multi_CS_flexible_Params</span><span class="p">(</span><span class="n">PyTreeNode</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The parameters for multi CS flexible Kernel</span>
 <span class="sd">    </span>
 <span class="sd">    </span>
@@ -890,7 +890,7 @@
 
     <span class="n">_field_names</span> <span class="o">=</span> <span class="kc">None</span>
         
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">params_list</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="s1">&#39;Params&#39;</span><span class="p">,</span> <span class="s1">&#39;multi_Kernel_Params&#39;</span><span class="p">]],</span> <span class="n">cent_points_list</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">weight_list</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">smearing_list</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">params_list</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="s1">&#39;Params&#39;</span><span class="p">,</span> <span class="s1">&#39;multi_Kernel_Params&#39;</span><span class="p">]],</span> <span class="n">cent_points_list</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">weight_list</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">smearing_list</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span> <span class="o">=</span> <span class="n">params_list</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">cent_points_list</span> <span class="o">=</span> <span class="n">cent_points_list</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">weight_list</span> <span class="o">=</span> <span class="n">weight_list</span>
@@ -899,7 +899,7 @@
         
 <div class="viewcode-block" id="multi_CS_flexible_Params.process_unit">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_CS_flexible_Params.process_unit">[docs]</a>
-    <span class="k">def</span> <span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Print the factors.&quot;&quot;&quot;</span>
         <span class="n">tup_list</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
@@ -910,7 +910,7 @@
     
 <div class="viewcode-block" id="multi_CS_flexible_Params.save_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_CS_flexible_Params.save_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">save_Params</span><span class="p">(</span><span class="n">filename</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">&quot;_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">th&quot;</span><span class="p">)</span>
@@ -923,7 +923,7 @@
     
 <div class="viewcode-block" id="multi_CS_flexible_Params.load_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_CS_flexible_Params.load_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the paramter information&quot;&quot;&quot;</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">load_Params</span><span class="p">(</span><span class="n">filename</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">&quot;_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">th&quot;</span><span class="p">)</span>
@@ -936,7 +936,7 @@
     
 <div class="viewcode-block" id="multi_CS_flexible_Params.print_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_CS_flexible_Params.print_Params">[docs]</a>
-    <span class="k">def</span> <span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Center Points for Kernels = </span><span class="si">{</span><span class="n">fmt_arr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cent_points_list</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Weight for Kernels = </span><span class="si">{</span><span class="n">fmt_arr</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">weight_list</span><span class="p">))</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Smearings for Kernels = </span><span class="si">{</span><span class="n">fmt_arr</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">smearing_list</span><span class="p">))</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -949,14 +949,14 @@
 
 <div class="viewcode-block" id="multi_CS_flexible_Params.tree_flatten">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_CS_flexible_Params.tree_flatten">[docs]</a>
-    <span class="k">def</span> <span class="nf">tree_flatten</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tree_flatten</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_field_names</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_field_names</span></div>
 
     
 <div class="viewcode-block" id="multi_CS_flexible_Params.tree_unflatten">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_CS_flexible_Params.tree_unflatten">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span> <span class="nf">tree_unflatten</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tree_unflatten</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">)))</span></div>
 </div>
 
@@ -980,7 +980,7 @@
 <div class="viewcode-block" id="restore_params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.restore_params">[docs]</a>
 <span class="nd">@jit</span>
-<span class="k">def</span> <span class="nf">restore_params</span><span class="p">(</span><span class="n">flat_array</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">ex_params</span><span class="p">:</span> <span class="n">Params</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">restore_params</span><span class="p">(</span><span class="n">flat_array</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">ex_params</span><span class="p">:</span> <span class="n">Params</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;When the information(flat_array) for the specific type of params(ex_params) is available, restore the params from the flat array.&quot;&quot;&quot;</span>    
     <span class="n">leaves</span><span class="p">,</span> <span class="n">treedef</span> <span class="o">=</span> <span class="n">tree_util</span><span class="o">.</span><span class="n">tree_flatten</span><span class="p">(</span><span class="n">ex_params</span><span class="p">)</span>
 
@@ -1004,7 +1004,7 @@
 
 <div class="viewcode-block" id="load_LambdaParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.load_LambdaParams">[docs]</a>
-<span class="k">def</span> <span class="nf">load_LambdaParams</span><span class="p">(</span><span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_LambdaParams</span><span class="p">(</span><span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Load the saved paramters&quot;&quot;&quot;</span>
     <span class="n">loglamb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_loglamb.npy&quot;</span><span class="p">)</span>
 
@@ -1013,7 +1013,7 @@
 
 <div class="viewcode-block" id="load_MaternParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.load_MaternParams">[docs]</a>
-<span class="k">def</span> <span class="nf">load_MaternParams</span><span class="p">(</span><span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_MaternParams</span><span class="p">(</span><span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Load the saved paramters&quot;&quot;&quot;</span>
     <span class="n">loglamb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_loglamb.npy&quot;</span><span class="p">)</span>
     <span class="n">logsigma</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_logsigma.npy&quot;</span><span class="p">)</span>
@@ -1023,7 +1023,7 @@
 
 <div class="viewcode-block" id="load_RBFParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.load_RBFParams">[docs]</a>
-<span class="k">def</span> <span class="nf">load_RBFParams</span><span class="p">(</span><span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_RBFParams</span><span class="p">(</span><span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Load the saved paramters&quot;&quot;&quot;</span>
     <span class="n">loglamb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_loglamb.npy&quot;</span><span class="p">)</span>
     <span class="n">logsigma</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_logsigma.npy&quot;</span><span class="p">)</span>
@@ -1033,7 +1033,7 @@
 
 <div class="viewcode-block" id="load_RQParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.load_RQParams">[docs]</a>
-<span class="k">def</span> <span class="nf">load_RQParams</span><span class="p">(</span><span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_RQParams</span><span class="p">(</span><span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Load the saved paramters&quot;&quot;&quot;</span>
     <span class="n">loglamb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_loglamb.npy&quot;</span><span class="p">)</span>
     <span class="n">logsigma</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_logsigma.npy&quot;</span><span class="p">)</span>
@@ -1044,7 +1044,7 @@
 
 <div class="viewcode-block" id="load_PolyParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.load_PolyParams">[docs]</a>
-<span class="k">def</span> <span class="nf">load_PolyParams</span><span class="p">(</span><span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_PolyParams</span><span class="p">(</span><span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Load the saved paramters&quot;&quot;&quot;</span>
     <span class="n">logcoeff</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_logcoeff.npy&quot;</span><span class="p">)</span>
 
@@ -1053,7 +1053,7 @@
 
 <div class="viewcode-block" id="load_multi_Kernel_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.load_multi_Kernel_Params">[docs]</a>
-<span class="k">def</span> <span class="nf">load_multi_Kernel_Params</span><span class="p">(</span><span class="n">n_Kernel</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_multi_Kernel_Params</span><span class="p">(</span><span class="n">n_Kernel</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Load the saved paramters&quot;&quot;&quot;</span>
     <span class="n">params_list</span> <span class="o">=</span> <span class="p">[]</span>
     
@@ -1069,7 +1069,7 @@
 
 <div class="viewcode-block" id="load_multi_Kernel_FixedNoise_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.load_multi_Kernel_FixedNoise_Params">[docs]</a>
-<span class="k">def</span> <span class="nf">load_multi_Kernel_FixedNoise_Params</span><span class="p">(</span><span class="n">n_Kernel</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">load_multi_Kernel_FixedNoise_Params</span><span class="p">(</span><span class="n">n_Kernel</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="s1">&#39;model&#39;</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Load the saved paramters&quot;&quot;&quot;</span>
     <span class="n">params_list</span> <span class="o">=</span> <span class="p">[]</span>
     
