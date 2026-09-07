@@ -1,7 +1,7 @@
 # GPDiff: A Gaussian process-based framework for constraining the low-density nuclear equation of state with quantified uncertainties
 
 <p><img align="right" width="320" src="./figures/GPDiff_logo_white.png">
-This repository accompanies our manuscript "A Gaussian process-based framework for constraining the low-density equation of state (EOS) with quantified uncertainties" by Lee, Kim, Zhao, and Drischler, [arXiv:2608.09678](https://arxiv.org/abs/2608.09678). It contains all the software to reproduce (and extend) our results. This repository also includes documentation for `GPDiff`, our JAX-based Gaussian process (GP) library for uncertainty quantification of the equation of state. 
+This repository accompanies our manuscript "A Gaussian process-based framework for constraining the low-density equation of state (EOS) with quantified uncertainties" by Lee, Kim, Zhao, and Drischler, <a href="https://arxiv.org/abs/2608.09678">arXiv:2608.09678</a>. It contains all the software to reproduce (and extend) our results. This repository also includes documentation for `GPDiff`, our JAX-based Gaussian process (GP) library for uncertainty quantification of the equation of state. 
 
 `GPDiff` is a Python package containing an efficient implementation of GP Regression with Google JAX. It was designed to train GPs on correlated EOS data and to obtain arbitrary derivative information from the trained GP.
 
