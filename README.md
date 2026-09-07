@@ -1,12 +1,12 @@
 # GPDiff: A Gaussian process-based framework for constraining the low-density nuclear equation of state with quantified uncertainties
 
 <p><img align="right" width="320" src="./figures/GPDiff_logo_white.png">
-This repository accompanies our manuscript "A Gaussian process-based framework for constraining the low-density equation of state (EOS) with quantified uncertainties" by Lee, Kim, Zhao, and Drischler. It contains all the software to reproduce (and extend) our results. Furthermore, this repository contains the documentation of `GPDiff`, our JAX-based Gaussian process (GP) library for uncertainty quantification of the equation of state. 
+This repository accompanies our manuscript "A Gaussian process-based framework for constraining the low-density equation of state (EOS) with quantified uncertainties" by Lee, Kim, Zhao, and Drischler, [arXiv:2608.09678](https://arxiv.org/abs/2608.09678). It contains all the software to reproduce (and extend) our results. This repository also includes documentation for `GPDiff`, our JAX-based Gaussian process (GP) library for uncertainty quantification of the equation of state. 
 
 `GPDiff` is a Python package containing an efficient implementation of GP Regression with Google JAX. It was designed to train GPs on correlated EOS data and to obtain arbitrary derivative information from the trained GP.
 
 **Important Notice on Python Compatibility**
-It has been verified that the package runs stably on Python 3.10 and 3.11, so it is highly recommended to run it only on these two versions.
+We verified that the package runs stably on Python 3.10 and 3.11, so we highly recommend using only these two versions.
 
 **Features:**
     
@@ -16,8 +16,7 @@ It has been verified that the package runs stably on Python 3.10 and 3.11, so it
 * Checking the distribution of the hyperparameters with MCMC routines
 
 **Overview:**
-
-The execution sequence of the code and detailed descriptions of each notebook (including which manuscript figures they produce) are provided in a separate document. Please refer to:
+A separate document provides the code execution sequence and detailed descriptions of each notebook (including which manuscript figures they produce). Please refer to:
 
 * **[Code_Run_Sequence.md](./Code_Run_Sequence.md)**
 
@@ -154,7 +153,16 @@ Note: If you switch Python versions (e.g., 3.10 to 3.11), you can delete the oth
 Please consider citing our `GPDiff` in your research as follows:
     
 ```bibtex
-
+@article{Lee:2026pci,
+    author = "Lee, Y. G. and Kim, J. and Zhao, T. and Drischler, C.",
+    title = "{A Gaussian Process framework for constraining the nuclear equation of state from microscopic calculations with correlated uncertainties}",
+    eprint = "2608.09678",
+    archivePrefix = "arXiv",
+    primaryClass = "nucl-th",
+    reportNumber = "N3AS-26-017, INT-PUB-26-029",
+    month = "8",
+    year = "2026"
+}
 ```    
     
 ## Contact
