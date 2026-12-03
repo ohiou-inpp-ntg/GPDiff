@@ -32,6 +32,7 @@ from sympy import Derivative, symbols, sympify
 from sympy import lambdify
 
 from typing import Tuple
+from operator import index
 
 jffi.register_ffi_target("kv_f32", kv_ffi.kv_f32_cpu(), platform="cpu")
 jffi.register_ffi_target("kv_f64", kv_ffi.kv_f64_cpu(), platform="cpu")
@@ -1264,6 +1265,489 @@ class MercerKernel_input_derivative_flexible(MercerKernel):
             )(Xstar))(X)
             cols.append(z)
         return jnp.concatenate(cols, axis=1)
+
+class dimension_specific_2D_polynomial_covariance_kernel(Kernel):
+    """Polynomial covariance kernel with GP-interpolated mixing functions.
+
+    phi(t) = (1, t**p_0, t**p_1, ...)
+
+    k(x, y)
+        = phi(x[n_0]).T
+          @ L(x[n_1])
+          @ diag(r_q(x[n_1], y[n_1]))
+          @ L(y[n_1]).T
+          @ phi(y[n_0])
+
+    Here n_1 = 1 - n_0.
+
+    L has shape (N_basis, N_correlation).
+    Unspecified entries of L are zero.
+
+    The supplied GP hyperparameters are fixed; no fitting is performed here.
+    """
+
+    """State instance variables
+
+    variables:
+    :var _Kernel_n: int -- The number of kernels represented by this kernel.
+    :var _n: int -- The input dimension, fixed to 2.
+    :var n_0: int -- The polynomial dimension, either 0 or 1.
+    :var n_1: int -- The GP interpolation and correlation dimension.
+    :var polynomial_order_array: jnp.ndarray -- Positive polynomial orders.
+    :var N_basis: int -- The number of basis functions, including the constant.
+    :var N_correlation: int -- The number of columns of L.
+    :var N_L: int -- The number of GP-interpolated entries of L.
+    :var L_gp_indices: tuple -- The L entries, in interpolation-GP order.
+    :var x_array: jnp.ndarray -- GP training inputs, shape (N_train, 1).
+    :var Ks_list: list -- GP training covariance matrices.
+    :var epsilon_M_list: list -- Numerical jitter matrices.
+    :var L_list: list -- GP Cholesky factors, distinct from L(x).
+    :var alpha_list: list -- GP posterior-mean coefficients.
+    """
+
+    def __init__(self, n_0, polynomial_order_array, L_gp_indices, L_kernel_list, L_params_list, X, L_target_list, epsilon_list, correlation_kernel_list, correlation_params_list, L_transform_list=None, cov_target_list=None, const_list=None):
+        """Initialization with the supplied GP kernels and parameters."""
+
+        self._Kernel_n = 1
+        self._n = 2
+
+        self.n_0 = index(n_0)
+        self.n_1 = 1 - self.n_0
+
+        if self.n_0 not in (0, 1):
+            raise ValueError("n_0 must be 0 or 1.")
+
+        orders = np.asarray(polynomial_order_array)
+
+        if orders.ndim != 1: raise ValueError("polynomial_order_array must be a 1D array.")
+
+        if orders.size and (not np.issubdtype(orders.dtype, np.integer) or np.any(orders < 0)):
+            raise ValueError("Polynomial orders must be semi-positive integers.")
+
+        self.polynomial_order_array = jnp.array(orders, dtype=jnp.int32)
+
+        # Fixed Python integer powers support higher derivatives at zero.
+        self._orders = tuple(int(power) for power in orders)
+        self.N_basis = len(self._orders)
+
+        self.L_gp_indices = tuple((index(i), index(j)) for i, j in L_gp_indices)
+        self.N_L = len(self.L_gp_indices)
+
+        self.L_kernel_list = list(L_kernel_list)
+        self.L_params_list = list(L_params_list)
+        self.epsilon_list = list(epsilon_list)
+
+        self.correlation_kernel_list = list(correlation_kernel_list)
+        self.correlation_params_list = list(correlation_params_list)
+        self.N_correlation = len(self.correlation_kernel_list)
+
+        if (self.N_correlation < 1 or len(self.correlation_params_list) != self.N_correlation):
+            raise ValueError("Supply one parameter object per correlation kernel, with at least one kernel.")
+
+        for values in (self.L_kernel_list, self.L_params_list, L_target_list, self.epsilon_list):
+            if len(values) != self.N_L:
+                raise ValueError("Supply one GP kernel, parameter object, target, and epsilon per L index.")
+
+        if len(set(self.L_gp_indices)) != self.N_L:
+            raise ValueError("L_gp_indices must not contain duplicates.")
+
+        for i, j in self.L_gp_indices:
+            if not (0 <= i < self.N_basis and 0 <= j < self.N_correlation):
+                raise ValueError("An L index is outside (N_basis, N_correlation).")
+
+        self.x_array = jnp.array(X, jnp.float64)
+
+        if self.x_array.ndim == 1:
+            self.x_array = self.x_array[:, None]
+
+        if (self.x_array.ndim != 2 or self.x_array.shape[1] != 1 or self.x_array.shape[0] == 0):
+            raise ValueError("X must have shape (N_train,) or (N_train, 1), with N_train > 0.")
+
+        self.N_train = self.x_array.shape[0]
+
+        self.L_target_list = [jnp.array(target, jnp.float64).reshape(self.N_train) for target in L_target_list]
+
+        self.L_transform_list = ([None] * self.N_L if L_transform_list is None else list(L_transform_list))
+
+        self.cov_target_list = ([jnp.zeros((self.N_train, self.N_train), jnp.float64) for _ in range(self.N_L)] if cov_target_list is None else list(cov_target_list))
+
+        self.const_list = ([0.0] * self.N_L if const_list is None else list(const_list))
+
+        for values in (self.L_transform_list, self.cov_target_list, self.const_list):
+            if len(values) != self.N_L:
+                raise ValueError("Supply one transform, target covariance, and constant mean per L index.")
+
+        self.Ks_list = []
+        self.epsilon_M_list = []
+        self.L_list = []
+        self.alpha_list = []
+
+        for i in range(self.N_L):
+
+            self.cov_target_list[i] = jnp.array(self.cov_target_list[i], jnp.float64)
+
+            if self.cov_target_list[i].shape != (self.N_train, self.N_train):
+                raise ValueError("Each target covariance must have shape (N_train, N_train).")
+
+            self.const_list[i] = jnp.asarray(self.const_list[i], jnp.float64).reshape(())
+
+            self.epsilon_list[i] = jnp.asarray(self.epsilon_list[i], jnp.float64).reshape(())
+
+            self.Ks_list.append(jnp.reshape(self.L_kernel_list[i].kernel_sameX_test(self.L_params_list[i], self.x_array), (self.N_train, self.N_train)).block_until_ready())
+
+            self.epsilon_M_list.append(self.epsilon_list[i] * jnp.eye(self.N_train))
+
+            self.L_list.append(jnp.linalg.cholesky(self.Ks_list[i] + self.cov_target_list[i] + self.epsilon_M_list[i]).block_until_ready())
+
+            self.alpha_list.append(jnp.linalg.solve(self.L_list[i].T,jnp.linalg.solve(self.L_list[i],self.L_target_list[i] - self.const_list[i])).block_until_ready())
+
+        return
+
+    def _phi(self, point):
+        """Return the polynomial basis, including the constant term."""
+
+        return jnp.stack([point**power for power in self._orders])
+
+    def _covariance(self, x1, y1):
+        """Calculate covariance for two points of shape (2,)."""
+
+        phi_x1 = self._phi(x1[self.n_0])
+        phi_y1 = self._phi(y1[self.n_0])
+
+        vector = jnp.stack([x1[self.n_1], y1[self.n_1]]).reshape(2, 1)
+
+        L_x1 = jnp.zeros((self.N_basis, self.N_correlation), jnp.float64)
+        L_y1 = jnp.zeros((self.N_basis, self.N_correlation), jnp.float64)
+
+        for i in range(self.N_L):
+
+            Kstars = jnp.reshape(self.L_kernel_list[i].kernel_diffX(self.L_params_list[i], self.x_array, vector), (self.N_train, 2))
+
+            mu_pos = (jnp.dot(Kstars.T, self.alpha_list[i]) + self.const_list[i])
+
+            if self.L_transform_list[i] is not None: mu_pos = self.L_transform_list[i](mu_pos)
+
+            row, column = self.L_gp_indices[i]
+
+            L_x1 = L_x1.at[row, column].set(mu_pos[0])
+            L_y1 = L_y1.at[row, column].set(mu_pos[1])
+
+        weights_x1 = jnp.dot(L_x1.T, phi_x1)
+        weights_y1 = jnp.dot(L_y1.T, phi_y1)
+
+        correlations = jnp.stack([jnp.asarray(self.correlation_kernel_list[q].covfn(self.correlation_params_list[q], *(tuple(vector[0]) + tuple(vector[1])))).reshape(()) for q in range(self.N_correlation)])
+
+        return jnp.dot(weights_x1, correlations * weights_y1)
+
+    @partial(jit, static_argnames=['self'])
+    def covfn_train(self, params: Params, x1: jnp.ndarray, y1: jnp.ndarray) -> jnp.float64:
+        """Calculate kernel for training purpose."""
+
+        return self._covariance(x1, y1)
+
+    @partial(jit, static_argnames=['self'])
+    def log_prior(self, params: Params) -> jnp.float64:
+        """No trainable parameters, following MercerKernel."""
+
+        return None
+
+    @partial(jit, static_argnames=['self'])
+    def log_prior_sampling(self, params: Params) -> jnp.float64:
+        """No trainable parameters, following MercerKernel."""
+
+        return None
+
+    def samples_make(self, key: jax.random.PRNGKey, shape: Union[int, Tuple[int, ...]] = ()) -> jnp.float64:
+        """No parameters to sample, following MercerKernel."""
+
+        return None
+
+    @partial(jit, static_argnames=['self'])
+    def covfn(self, params: Params, *xy) -> jnp.float64:
+        """Calculate kernel for test and automatic differentiation."""
+
+        x1 = jnp.stack(xy[0:self._n])
+        y1 = jnp.stack(xy[self._n:])
+
+        return self._covariance(x1, y1)
+    
+class dimension_specific_2D_polynomial_covariance_kernel_nD_multi(dimension_specific_2D_polynomial_covariance_kernel):
+
+    """The automatic differentiation support for dimension_specific_2D_polynomial_covariance Kernel with fixed number of basis GP functions
+    
+    """
+    
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_1(self, params : Params, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the first variable"""
+        f = self.covfn
+        
+        for i in range(self._n):
+            for _ in range(order_array[i]):
+                f  = grad(f, argnums=i + 1)
+        
+        return f(params, *xy)
+
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_2(self, params : Params, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the second variable"""
+        f = self.covfn
+        
+        for i in range(self._n):
+            for _ in range(order_array[i]):
+                f  = grad(f, argnums=self._n + i + 1)
+        
+        return f(params, *xy)
+
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_12(self, params : Params, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the first and second variable"""
+        f = self.derivative_kernel_1
+        
+        for i in range(self._n, 2 * self._n):
+            for _ in range(order_array[i]):
+                f  = grad(f, argnums=i + 2)
+        
+        return f(params, order_array[0 : self._n], *xy)
+    
+    def kernel_sameX_derivative(self, params: Params, X: jnp.ndarray, orderm: jnp.ndarray):
+        """Calculate kernel for same X with derivatives for the first and second variable by jitting row by row"""
+        rows = []
+        for i in range(len(orderm)):
+            row_z = self._compute_sameX_row_jit(params, X, orderm[i])
+            rows.append(row_z)
+        return jnp.concatenate(rows, axis=0)
+
+    @partial(jit, static_argnames=['self', 'orderm_row'])
+    def _compute_sameX_row_jit(self, params, X, orderm_row):
+        """Calculate one block row of the kernel for same X with derivatives for the first and second variable"""
+        cols = []
+        for j in range(len(orderm_row)):
+            z = vmap(lambda x: vmap(lambda y: 
+                self.derivative_kernel_12(params, orderm_row[j], *(tuple(x) + tuple(y)))
+            )(X))(X)
+            cols.append(z)
+        return jnp.concatenate(cols, axis=1)
+
+    def kernel_diffX_derivative_1(self, params: Params, X: jnp.ndarray, Xstar: jnp.ndarray, order: jnp.ndarray):
+        """Calculate kernel for X and Xstar with derivatives for the first variable by jitting row by row"""
+        rows = []
+        for i in range(len(order)):
+            z = self._compute_diffX_1_block_jit(params, X, Xstar, order[i])
+            rows.append(z)
+        return jnp.concatenate(rows, axis=0)
+
+    @partial(jit, static_argnames=['self', 'order_i'])
+    def _compute_diffX_1_block_jit(self, params, X, Xstar, order_i):
+        """Calculate one block row of the kernel for X and Xstar with derivatives for the first variable"""
+        return vmap(lambda x: vmap(lambda y: 
+            self.derivative_kernel_1(params, order_i, *(tuple(x) + tuple(y)))
+        )(Xstar))(X)
+
+    def kernel_diffX_derivative_2(self, params: Params, X: jnp.ndarray, Xstar: jnp.ndarray, order: jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the second variable"""
+        cols = []
+        for i in range(len(order)):
+            z = self._compute_diffX_2_block_jit(params, X, Xstar, order[i])
+            cols.append(z)
+        return jnp.concatenate(cols, axis=1)
+
+    @partial(jit, static_argnames=['self', 'order_i'])
+    def _compute_diffX_2_block_jit(self, params, X, Xstar, order_i):
+        """Calculate one block row of the kernel for different X with derivatives for the second variable"""
+        return vmap(lambda x: vmap(lambda y: 
+            self.derivative_kernel_2(params, order_i, *(tuple(x) + tuple(y)))
+        )(Xstar))(X)
+
+    def kernel_diffX_derivative(self, params: Params, X: jnp.ndarray, Xstar: jnp.ndarray, orderm: jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the first and second variable"""
+        rows = []
+        for i in range(len(orderm)):
+            row_z = self._compute_diffX_12_row_jit(params, X, Xstar, orderm[i])
+            rows.append(row_z)
+        return jnp.concatenate(rows, axis=0)
+
+    @partial(jit, static_argnames=['self', 'orderm_row'])
+    def _compute_diffX_12_row_jit(self, params, X, Xstar, orderm_row):
+        """Calculate one block row of the kernel for different X with derivatives for the first and second variable"""
+        cols = []
+        for j in range(len(orderm_row)):
+            z = vmap(lambda x: vmap(lambda y: 
+                self.derivative_kernel_12(params, orderm_row[j], *(tuple(x) + tuple(y)))
+            )(Xstar))(X)
+            cols.append(z)
+        return jnp.concatenate(cols, axis=1)
+
+class dimension_specific_2D_polynomial_covariance_kernel_input_derivative_flexible(dimension_specific_2D_polynomial_covariance_kernel):
+    
+    """The dimension_specific_2D_polynomial_covariance Kernel for covariance matrix with flexible input for derivatives
+    
+    
+    """
+    
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_1(self, params : Params, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the first variable"""
+        f = self.covfn
+        
+        for i in range(self._n):
+            for _ in range(order_array[i]):
+                f  = grad(f, argnums=i + 1)
+        
+        return f(params, *xy)
+
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_2(self, params : Params, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the second variable"""
+        f = self.covfn
+        
+        for i in range(self._n):
+            for _ in range(order_array[i]):
+                f  = grad(f, argnums=self._n + i + 1)
+        
+        return f(params, *xy)
+
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_12(self, params : Params, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the first and second variable"""
+        f = self.derivative_kernel_1
+        
+        for i in range(self._n, 2 * self._n):
+            for _ in range(order_array[i]):
+                f  = grad(f, argnums=i + 2)
+        
+        return f(params, order_array[0 : self._n], *xy)
+    
+    def kernel_sameX_input_derivative(self, params: Params, X: jnp.ndarray, orderm_input: jnp.ndarray):
+        """Calculate kernel for same X with derivatives for the first and second variable with flexible input for derivatives by jitting row by row"""
+        rows = []
+        for i in range(len(orderm_input)):
+            row_z = self._compute_sameX_input_row_jit(params, X, orderm_input[i])
+            rows.append(row_z)
+        return jnp.concatenate(rows, axis=0)
+
+    @partial(jit, static_argnames=['self', 'orderm_row'])
+    def _compute_sameX_input_row_jit(self, params, X, orderm_row):
+        """Calculate one block row of the kernel for same X with derivatives for the first and second variable with flexible input for derivatives"""
+        cols = []
+        for j in range(len(orderm_row)):
+            z = vmap(lambda x: vmap(lambda y: 
+                self.derivative_kernel_12(params, orderm_row[j], *(tuple(x) + tuple(y)))
+            )(X))(X)
+            cols.append(z)
+        return jnp.concatenate(cols, axis=1)
+
+    def kernel_diffX_input_derivative(self, params: Params, X: jnp.ndarray, Xstar: jnp.ndarray, orderm: jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the first and second variable with flexible input for derivatives by jitting row by row"""
+        rows = []
+        for i in range(len(orderm)):
+            row_z = self._compute_diffX_input_row_jit(params, X, Xstar, orderm[i])
+            rows.append(row_z)
+        return jnp.concatenate(rows, axis=0)
+
+    @partial(jit, static_argnames=['self', 'orderm_row'])
+    def _compute_diffX_input_row_jit(self, params, X, Xstar, orderm_row):
+        """Calculate one block row of the kernel for different X with derivatives for the first and second variable with flexible input for derivatives"""
+        cols = []
+        for j in range(len(orderm_row)):
+            z = vmap(lambda x: vmap(lambda y: 
+                self.derivative_kernel_12(params, orderm_row[j], *(tuple(x) + tuple(y)))
+            )(Xstar))(X)
+            cols.append(z)
+        return jnp.concatenate(cols, axis=1)
+    
+    def kernel_sameX_derivative(self, params: Params, X: jnp.ndarray, orderm: jnp.ndarray):
+        """Calculate kernel for same X with derivatives for the first and second variable by jitting row by row """
+        rows = []
+        for i in range(len(orderm)):
+            row_z = self._compute_sameX_row_jit(params, X, orderm[i])
+            rows.append(row_z)
+        return jnp.concatenate(rows, axis=0)
+
+    @partial(jit, static_argnames=['self', 'orderm_row'])
+    def _compute_sameX_row_jit(self, params, X, orderm_row):
+        """Calculate one block row of the kernel for same X with derivatives for the first and second variable with flexible input for derivatives"""
+        cols = []
+        for j in range(len(orderm_row)):
+            z = vmap(lambda x: vmap(lambda y: 
+                self.derivative_kernel_12(params, orderm_row[j], *(tuple(x) + tuple(y)))
+            )(X))(X)
+            cols.append(z)
+        return jnp.concatenate(cols, axis=1)
+
+    @partial(jit, static_argnames=['self', 'order_input', 'order'])
+    def kernel_diffX_derivative_1(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, order_input : jnp.ndarray, order : jnp.ndarray):
+        """Make the correlated derivative kernel on first variable for X and Xstar"""
+        orderm = np.zeros((len(order), len(order_input), self._n + self._n), np.int64)
+        for i in range(len(order)):
+            for j in range(len(order_input)):
+                for k in range(self._n):
+                    orderm[i, j, k] = order[i][k]
+                    orderm[i, j, k + self._n] = order_input[j][k]
+        orderm = tuple(map(lambda x: tuple(map(tuple, x)), orderm))      
+        
+        N = X.shape[0]
+        M = Xstar.shape[0]
+        arr = []
+
+        for i in range(N):
+            row = []
+            for j in range(M):
+                xi = X[i]
+                xj = Xstar[j]
+                order_ij = orderm[i][j]
+                val = self.derivative_kernel_12(params, order_ij, *(tuple(xi) + tuple(xj)))
+                row.append(val)
+            arr.append(jnp.stack(row, axis=0))  # shape: (M, )
+
+        return jnp.stack(arr, axis=0)  # shape: (N, M)
+    
+    # Should be X * (4*Xstar)
+    @partial(jit, static_argnames=['self', 'order_input', 'order'])
+    def kernel_diffX_derivative_2(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, order_input : jnp.ndarray, order : jnp.ndarray):
+        """Make the correlated derivative kernel on second variable for X and Xstar"""
+        orderm = np.zeros((len(order_input), len(order), self._n + self._n), np.int64)
+        for i in range(len(order_input)):
+            for j in range(len(order)):
+                for k in range(self._n):
+                    orderm[i, j, k] = order_input[i][k]
+                    orderm[i, j, k + self._n] = order[j][k]
+        orderm = tuple(map(lambda x: tuple(map(tuple, x)), orderm))            
+        
+        N = X.shape[0]
+        M = Xstar.shape[0]
+        arr = []
+
+        for i in range(N):
+            row = []
+            for j in range(M):
+                xi = X[i]
+                xj = Xstar[j]
+                order_ij = orderm[i][j]
+                val = self.derivative_kernel_12(params, order_ij, *(tuple(xi) + tuple(xj)))
+                row.append(val)
+            arr.append(jnp.stack(row, axis=0))  # shape: (M, )
+
+        return jnp.stack(arr, axis=0)  # shape: (N, M)
+    
+    def kernel_diffX_derivative(self, params: Params, X: jnp.ndarray, Xstar: jnp.ndarray, orderm: jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the first and second variable with flexible input for derivatives by jitting row by row"""
+        rows = []
+        for i in range(len(orderm)):
+            row_z = self._compute_diffX_row_jit(params, X, Xstar, orderm[i])
+            rows.append(row_z)
+        return jnp.concatenate(rows, axis=0)
+
+    @partial(jit, static_argnames=['self', 'orderm_row'])
+    def _compute_diffX_row_jit(self, params, X, Xstar, orderm_row):
+        """Calculate one block row of the kernel for different X with derivatives for the first and second variable with flexible input for derivatives"""
+        cols = []
+        for j in range(len(orderm_row)):
+            z = vmap(lambda x: vmap(lambda y: 
+                self.derivative_kernel_12(params, orderm_row[j], *(tuple(x) + tuple(y)))
+            )(Xstar))(X)
+            cols.append(z)
+        return jnp.concatenate(cols, axis=1)    
     
 class FixedNoiseKernel_cov_train(Kernel):
     
@@ -3478,6 +3962,352 @@ class RQKernel_nD_multi(RQKernel):
                 cols.append(z)
             rows.append(cols)
         return jnp.block(rows)
+
+class SymmetricSingleKernel(Kernel):
+    """Symmetrized Single kernel which satisfies k(x,x') = k(Rx, Rx') under reflection of a specified coordinate axis.
+    
+    
+    """
+    
+    """State instance variables
+    
+    variables:
+    :var _Kernel_n: jnp.int64 -- The number of the kernels.
+    :var _n: jnp.int64 -- The dimension of the model.
+    :var _single_kernel: Kernel -- The single kernel which satisfies k(x,x') = k(Rx, Rx')
+    :var _symmetry_axis: int -- The specified axis of symmetry. Default value is 0.
+    """
+    _single_kernel: Kernel
+    _symmetry_axis: int
+    
+        
+    def __init__(self, n: jnp.int32, single_kernel, symmetry_axis: int = 0):
+        """Initialization with given paramters"""
+        self._Kernel_n = 1
+        self._n = n
+        self._single_kernel = single_kernel
+        self._symmetry_axis = int(symmetry_axis)
+    
+    """Getters and Setters for the instance variables"""        
+    @property
+    def single_kernel(self):
+        return self._single_kernel
+    
+    @single_kernel.setter
+    def single_kernel(self, single_kernel_value):
+        self._single_kernel = single_kernel_value
+       
+    @property
+    def symmetry_axis(self):
+        return self._symmetry_axis
+
+    @symmetry_axis.setter
+    def symmetry_axis(self, symmetry_axis_value):
+        self._symmetry_axis = symmetry_axis_value
+    
+    @partial(jit, static_argnames=['self'])
+    def covfn_train(self, params : Params, x1 : jnp.ndarray, y1 : jnp.ndarray) -> jnp.float64:
+        """Calculate kernel for training purpose."""
+        
+        axis = self._symmetry_axis
+
+        y1_reflected = y1.at[axis].set(-y1[axis])
+
+        result = 0.5 * (self._single_kernel.covfn_train(params, x1, y1) + self._single_kernel.covfn_train(params, x1, y1_reflected))
+
+        return jnp.squeeze(result)
+    
+    @partial(jit, static_argnames=['self'])
+    def log_prior(self, params : Params) -> jnp.float64:
+        """The log prior for the kernel parameters, which is the sum of the log prior for each kernel"""
+
+        return self._single_kernel.log_prior(params)
+    
+    @partial(jit, static_argnames=['self'])
+    def log_prior_sampling(self, params : Params) -> jnp.float64:
+        """The log prior for the kernel parameters, which is the sum of the log prior for each parameter, but with the log of the parameters"""
+
+        return self._single_kernel.log_prior_sampling(params)
+    
+    def samples_make(self, key: jax.random.PRNGKey, shape : Union[int, Tuple[int, ...]] = ()) -> jnp.float64:
+        """Generate samples from the kernel"""
+
+        return self._single_kernel.samples_make(key, shape)
+    
+    @partial(jit, static_argnames=['self'])
+    def covfn(self, params : PyTreeNode, *xy) -> jnp.float64:
+        """Calculate kernel for test and automatic differentiation purpose."""
+    
+        x1 = jnp.stack(xy[0 : self._n])
+        y1 = jnp.stack(xy[self._n : ])
+
+        axis = self._symmetry_axis
+
+        y1_reflected = y1.at[axis].set(-y1[axis])
+
+        result = 0.5 * (self._single_kernel.covfn(params, *x1, *y1) + self._single_kernel.covfn(params, *x1, *y1_reflected))
+
+        return jnp.squeeze(result)
+    
+class SymmetricSingleKernel_nD_multi(SymmetricSingleKernel):
+    """Automatic differentiation support for the SymmetricSingleKernel.
+    
+    
+    """
+    
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_1(self, params : PyTreeNode, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the first variable"""
+        eval_s = ""
+        for i in range(self._n - 1, -1, -1):
+            eval_s += "".join(["grad("]*order_array[i])
+        eval_s += "self.covfn"
+        for i in range(0, self._n):
+            eval_s += "".join([f", argnums={i + 1})"]*order_array[i]) 
+        return eval(eval_s)(params, *xy)
+
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_2(self, params : PyTreeNode, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the second variable"""
+        eval_s = ""
+        for i in range(self._n - 1, -1, -1):
+            eval_s += "".join(["grad("]*order_array[i])
+        eval_s += "self.covfn"
+        for i in range(0, self._n):
+            eval_s += "".join([f", argnums={self._n + i + 1})"]*order_array[i]) 
+        return eval(eval_s)(params, *xy)
+
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_12(self, params : PyTreeNode, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the first and second variable"""
+        eval_s = ""
+        for i in range(self._n + self._n - 1, self._n - 1, -1):
+            eval_s += "".join(["grad("]*order_array[i])
+        eval_s += "self.derivative_kernel_1"
+        for i in range(self._n, self._n + self._n):
+            eval_s += "".join([f", argnums={i + 2})"]*order_array[i])
+        return eval(eval_s)(params, order_array[0 : self._n], *xy)
+    
+    @partial(jit, static_argnames=['self', 'orderm'])
+    def kernel_sameX_derivative(self, params : Params, X : jnp.ndarray, orderm : jnp.ndarray):
+        """Calculate kernel for same X with derivatives for the first and second variable"""
+        rows = []
+        for i in range(len(orderm)):
+            cols = []
+            for j in range(len(orderm[0])):
+                z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][j][:], *(tuple(x) + tuple(y))))(X))(X)
+                cols.append(z)
+            rows.append(cols)
+        return jnp.block(rows)
+
+    @partial(jit, static_argnames=['self', 'order'])
+    def kernel_diffX_derivative_1(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, order : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the first variable"""
+        rows = []
+        for i in range(len(order)):
+            z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_1(params, order[i][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+            rows.append(z)
+        return jnp.concatenate(rows, axis=0)
+    
+    @partial(jit, static_argnames=['self', 'order'])
+    def kernel_diffX_derivative_2(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, order : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the second variable"""
+        cols = []
+        for i in range(len(order)):
+            z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_2(params, order[i][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+            cols.append(z)
+        return jnp.concatenate(cols, axis=1)
+    
+    @partial(jit, static_argnames=['self', 'orderm'])
+    def kernel_diffX_derivative(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, orderm : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the first and second variable"""
+        rows = []
+        for i in range(len(orderm)):
+            cols = []
+            for j in range(len(orderm[0])):
+                z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][j][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+                cols.append(z)
+            rows.append(cols)
+        return jnp.block(rows)
+    
+class SymmetricGeneralKernel(Kernel):
+    """Symmetrized general kernel under reflection of a specified coordinate axis.
+    
+    
+    """
+    
+    """State instance variables
+    
+    variables:
+    :var _Kernel_n: jnp.int64 -- The number of the kernels.
+    :var _n: jnp.int64 -- The dimension of the model.
+    :var _single_kernel: Kernel -- The general single kernel.
+    :var _symmetry_axis: int -- The specified axis of symmetry. Default value is 0.
+    """
+    _single_kernel: Kernel
+    _symmetry_axis: int
+    
+        
+    def __init__(self, n: jnp.int32, single_kernel, symmetry_axis: int = 0):
+        """Initialization with given paramters"""
+        self._Kernel_n = 1
+        self._n = n
+        self._single_kernel = single_kernel
+        self._symmetry_axis = int(symmetry_axis)
+    
+    """Getters and Setters for the instance variables"""        
+    @property
+    def single_kernel(self):
+        return self._single_kernel
+    
+    @single_kernel.setter
+    def single_kernel(self, single_kernel_value):
+        self._single_kernel = single_kernel_value
+       
+    @property
+    def symmetry_axis(self):
+        return self._symmetry_axis
+
+    @symmetry_axis.setter
+    def symmetry_axis(self, symmetry_axis_value):
+        self._symmetry_axis = symmetry_axis_value
+    
+    @partial(jit, static_argnames=['self'])
+    def covfn_train(self, params : Params, x1 : jnp.ndarray, y1 : jnp.ndarray) -> jnp.float64:
+        """Calculate kernel for training purpose."""
+        
+        axis = self._symmetry_axis
+
+        x1_reflected = x1.at[axis].set(-x1[axis])
+        y1_reflected = y1.at[axis].set(-y1[axis])
+
+        result = 0.25 * (
+            self._single_kernel.covfn_train(params, x1, y1)
+            + self._single_kernel.covfn_train(params, x1_reflected, y1)
+            + self._single_kernel.covfn_train(params, x1, y1_reflected)
+            + self._single_kernel.covfn_train(params, x1_reflected, y1_reflected)
+        )
+
+        return jnp.squeeze(result)
+    
+    @partial(jit, static_argnames=['self'])
+    def log_prior(self, params : Params) -> jnp.float64:
+        """The log prior for the kernel parameters, which is the sum of the log prior for each kernel"""
+
+        return self._single_kernel.log_prior(params)
+    
+    @partial(jit, static_argnames=['self'])
+    def log_prior_sampling(self, params : Params) -> jnp.float64:
+        """The log prior for the kernel parameters, which is the sum of the log prior for each parameter, but with the log of the parameters"""
+
+        return self._single_kernel.log_prior_sampling(params)
+    
+    def samples_make(self, key: jax.random.PRNGKey, shape : Union[int, Tuple[int, ...]] = ()) -> jnp.float64:
+        """Generate samples from the kernel"""
+
+        return self._single_kernel.samples_make(key, shape)
+    
+    @partial(jit, static_argnames=['self'])
+    def covfn(self, params : PyTreeNode, *xy) -> jnp.float64:
+        """Calculate kernel for test and automatic differentiation purpose."""
+    
+        x1 = jnp.stack(xy[0 : self._n])
+        y1 = jnp.stack(xy[self._n : ])
+
+        axis = self._symmetry_axis
+
+        x1_reflected = x1.at[axis].set(-x1[axis])
+        y1_reflected = y1.at[axis].set(-y1[axis])
+
+        result = 0.25 * (
+            self._single_kernel.covfn(params, *x1, *y1)
+            + self._single_kernel.covfn(params, *x1_reflected, *y1)
+            + self._single_kernel.covfn(params, *x1, *y1_reflected)
+            + self._single_kernel.covfn(params, *x1_reflected, *y1_reflected)
+        )
+
+        return jnp.squeeze(result)
+    
+class SymmetricGeneralKernel_nD_multi(SymmetricGeneralKernel):
+    """Automatic differentiation support for the SymmetricGeneralKernel.
+    
+    
+    """
+    
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_1(self, params : PyTreeNode, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the first variable"""
+        eval_s = ""
+        for i in range(self._n - 1, -1, -1):
+            eval_s += "".join(["grad("]*order_array[i])
+        eval_s += "self.covfn"
+        for i in range(0, self._n):
+            eval_s += "".join([f", argnums={i + 1})"]*order_array[i]) 
+        return eval(eval_s)(params, *xy)
+
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_2(self, params : PyTreeNode, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the second variable"""
+        eval_s = ""
+        for i in range(self._n - 1, -1, -1):
+            eval_s += "".join(["grad("]*order_array[i])
+        eval_s += "self.covfn"
+        for i in range(0, self._n):
+            eval_s += "".join([f", argnums={self._n + i + 1})"]*order_array[i]) 
+        return eval(eval_s)(params, *xy)
+
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_12(self, params : PyTreeNode, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the first and second variable"""
+        eval_s = ""
+        for i in range(self._n + self._n - 1, self._n - 1, -1):
+            eval_s += "".join(["grad("]*order_array[i])
+        eval_s += "self.derivative_kernel_1"
+        for i in range(self._n, self._n + self._n):
+            eval_s += "".join([f", argnums={i + 2})"]*order_array[i])
+        return eval(eval_s)(params, order_array[0 : self._n], *xy)
+    
+    @partial(jit, static_argnames=['self', 'orderm'])
+    def kernel_sameX_derivative(self, params : Params, X : jnp.ndarray, orderm : jnp.ndarray):
+        """Calculate kernel for same X with derivatives for the first and second variable"""
+        rows = []
+        for i in range(len(orderm)):
+            cols = []
+            for j in range(len(orderm[0])):
+                z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][j][:], *(tuple(x) + tuple(y))))(X))(X)
+                cols.append(z)
+            rows.append(cols)
+        return jnp.block(rows)
+
+    @partial(jit, static_argnames=['self', 'order'])
+    def kernel_diffX_derivative_1(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, order : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the first variable"""
+        rows = []
+        for i in range(len(order)):
+            z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_1(params, order[i][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+            rows.append(z)
+        return jnp.concatenate(rows, axis=0)
+    
+    @partial(jit, static_argnames=['self', 'order'])
+    def kernel_diffX_derivative_2(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, order : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the second variable"""
+        cols = []
+        for i in range(len(order)):
+            z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_2(params, order[i][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+            cols.append(z)
+        return jnp.concatenate(cols, axis=1)
+    
+    @partial(jit, static_argnames=['self', 'orderm'])
+    def kernel_diffX_derivative(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, orderm : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the first and second variable"""
+        rows = []
+        for i in range(len(orderm)):
+            cols = []
+            for j in range(len(orderm[0])):
+                z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][j][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+                cols.append(z)
+            rows.append(cols)
+        return jnp.block(rows)    
     
 class multi_CSKernel(Kernel):
     """The multi Change Surface kernel with multi kernels
@@ -4191,6 +5021,443 @@ class trainable_multi_sum_Kernel(Kernel):
 
         return jnp.squeeze(result)
 
+class trainable_dimension_specific_2D_polynomial_covariance_kernel(Kernel):
+    """Coefficient covariance with fixed GP factors and trainable r_q.
+
+    X is the common density grid, with shape (M,) or (M, 1).
+    polynomial_order_array contains ALL basis orders, e.g. [0, 2].
+    Training uses coefficient covariance blocks:
+        K_a[i, j] = L(X[i]) @ diag(r_q(X[i], X[j])) @ L(X[j]).T
+
+    S_delta is S_a, and epsilon_M is Sigma_MC_a (plus any chosen jitter).
+    Both matrices have shape (N_basis*M, N_basis*M).
+    coefficient_layout specifies their common coefficient-vector ordering:
+        'density_major': (a_0(n_0), a_2(n_0), a_0(n_1), a_2(n_1), ...)
+        'basis_major':   (a_0(all densities), a_2(all densities), ...)
+    Basis indices follow polynomial_order_array exactly.
+
+    EOS evaluation still accepts two-dimensional points:
+    w(x) = L(x[n_1]).T @ phi(x[n_0]), with n_1 = 1 - n_0.
+    k(x, y) = sum_q w_q(x) * w_q(y) * r_q(x[n_1], y[n_1]).
+
+    Both product terms contribute to the covariance. Only the parameter
+    objects in params.params_list are optimized; there are no sum weights.
+    L_target_list and const_list are BEFORE L_transform_list, e.g. log(s)
+    targets for an exp transform. Unspecified L entries are zero.
+
+    L has shape (N_basis, N_correlation). There is one r_q parameter object
+    per correlation kernel. Each transform must be JAX-compatible and
+    elementwise. Supplied r_q covariance values are used without rescaling.
+    """
+
+    def __init__(self, n_0, polynomial_order_array, L_gp_indices, L_kernel_list, L_params_list, X, L_target_list, epsilon_list, correlation_kernel_list, S_delta, epsilon_M, H, L_transform_list=None, cov_target_list=None, const_list=None, coefficient_layout='density_major'):
+        """Initialize using the supplied GP kernels and parameters."""
+
+        self._Kernel_n = 1
+        self._n = 2
+        self.n_0 = index(n_0)
+        self.n_1 = 1 - self.n_0
+
+        if self.n_0 not in (0, 1):
+            raise ValueError("n_0 must be 0 or 1.")
+
+        orders = np.asarray(polynomial_order_array)
+        if orders.ndim != 1 or orders.size == 0:
+            raise ValueError("polynomial_order_array must be a non-empty 1D array.")
+        if not np.issubdtype(orders.dtype, np.integer) or np.any(orders < 0):
+            raise ValueError("Polynomial orders must be non-negative integers.")
+
+        self.polynomial_order_array = jnp.array(orders, dtype=jnp.int32)
+        # Fixed Python integer powers also support higher derivatives at zero.
+        self._orders = tuple(int(power) for power in orders)
+        self.N_basis = len(self._orders)
+
+        self.coefficient_layout = coefficient_layout
+        if self.coefficient_layout not in ('density_major', 'basis_major'):
+            raise ValueError("coefficient_layout must be 'density_major' or 'basis_major'.")
+
+        self.L_gp_indices = tuple((index(i), index(j)) for i, j in L_gp_indices)
+        self.N_L = len(self.L_gp_indices)
+        self.L_kernel_list = list(L_kernel_list)
+        self.L_params_list = list(L_params_list)
+        self.epsilon_list = list(epsilon_list)
+        self.correlation_kernel_list = list(correlation_kernel_list)
+        self.N_correlation = len(self.correlation_kernel_list)
+
+        if self.N_correlation < 1:
+            raise ValueError("Supply at least one correlation kernel.")
+        for values in (self.L_kernel_list, self.L_params_list, L_target_list, self.epsilon_list):
+            if len(values) != self.N_L:
+                raise ValueError("Supply one GP kernel, parameter object, target, and epsilon per L index.")
+        if len(set(self.L_gp_indices)) != self.N_L:
+            raise ValueError("L_gp_indices must not contain duplicates.")
+        for i, j in self.L_gp_indices:
+            if not (0 <= i < self.N_basis and 0 <= j < self.N_correlation):
+                raise ValueError("An L index is outside (N_basis, N_correlation).")
+
+        self.x_array = jnp.array(X, jnp.float64)
+        if self.x_array.ndim == 1:
+            self.x_array = self.x_array[:, None]
+        if self.x_array.ndim != 2 or self.x_array.shape[1] != 1 or self.x_array.shape[0] == 0:
+            raise ValueError("X must have shape (M,) or (M, 1), with M > 0.")
+        self.N_train = self.x_array.shape[0]
+        self.M = self.N_train
+
+        self.L_target_list = [
+            jnp.array(target, jnp.float64).reshape(self.N_train)
+            for target in L_target_list
+        ]
+        self.L_transform_list = (
+            [None] * self.N_L if L_transform_list is None else list(L_transform_list)
+        )
+        self.cov_target_list = (
+            [jnp.zeros((self.N_train, self.N_train), jnp.float64) for _ in range(self.N_L)]
+            if cov_target_list is None else list(cov_target_list)
+        )
+        self.const_list = (
+            [0.0] * self.N_L if const_list is None else list(const_list)
+        )
+        for values in (self.L_transform_list, self.cov_target_list, self.const_list):
+            if len(values) != self.N_L:
+                raise ValueError("Supply one transform, target covariance, and constant mean per L index.")
+
+        self.Ks_list = []
+        self.epsilon_M_list = []
+        self.L_list = []
+        self.alpha_list = []
+        for i in range(self.N_L):
+            self.cov_target_list[i] = jnp.array(self.cov_target_list[i], jnp.float64)
+            if self.cov_target_list[i].shape != (self.N_train, self.N_train):
+                raise ValueError("Each target covariance must have shape (N_train, N_train).")
+            self.const_list[i] = jnp.asarray(self.const_list[i], jnp.float64).reshape(())
+            self.epsilon_list[i] = jnp.asarray(self.epsilon_list[i], jnp.float64).reshape(())
+
+            self.Ks_list.append(
+                jnp.reshape(
+                    self.L_kernel_list[i].kernel_sameX_test(self.L_params_list[i], self.x_array),
+                    (self.N_train, self.N_train),
+                ).block_until_ready()
+            )
+            self.epsilon_M_list.append(self.epsilon_list[i] * jnp.eye(self.N_train))
+            self.L_list.append(
+                jnp.linalg.cholesky(
+                    self.Ks_list[i] + self.cov_target_list[i] + self.epsilon_M_list[i]
+                ).block_until_ready()
+            )
+            self.alpha_list.append(
+                jnp.linalg.solve(
+                    self.L_list[i].T,
+                    jnp.linalg.solve(self.L_list[i], self.L_target_list[i] - self.const_list[i]),
+                ).block_until_ready()
+            )
+        self._S_delta = jnp.array(S_delta, jnp.float64)
+        self._epsilon_M = jnp.array(epsilon_M, jnp.float64)
+        N_coefficients = self.N_basis * self.M
+        matrix_shape = (N_coefficients, N_coefficients)
+        if self._S_delta.shape != matrix_shape or self._epsilon_M.shape != matrix_shape:
+            raise ValueError(
+                f"S_delta (S_a) and epsilon_M (Sigma_MC_a) must have shape {matrix_shape}."
+            )
+        self._H = index(H)
+        if self._H < 2:
+            raise ValueError("H must be at least 2.")
+
+        # L is fixed during optimization; r_q matrices are evaluated from params.
+        self._L_array = self._mixing_values(self.x_array).block_until_ready()
+        self._jit_vgLH_trainable = jit(value_and_grad(self.minuslogLH_trainable, 0))
+        self._jit_vgPS_trainable = jit(value_and_grad(self.minuslogPS_trainable, 0))
+        return
+
+    def _phi(self, point):
+        """Return the basis in polynomial_order_array order."""
+
+        return jnp.stack([point**power for power in self._orders])
+
+
+    def _mixing_values(self, vector):
+        """Evaluate L at density inputs of shape (N_star, 1)."""
+
+        N_star = vector.shape[0]
+        L_values = jnp.zeros((N_star, self.N_basis, self.N_correlation), jnp.float64)
+
+        for i in range(self.N_L):
+            Kstars = jnp.reshape(self.L_kernel_list[i].kernel_diffX(self.L_params_list[i], self.x_array, vector),(self.N_train, N_star))
+            mu_pos = jnp.dot(Kstars.T, self.alpha_list[i]) + self.const_list[i]
+            if self.L_transform_list[i] is not None:
+                mu_pos = self.L_transform_list[i](mu_pos)
+            row, column = self.L_gp_indices[i]
+            L_values = L_values.at[:, row, column].set(mu_pos)
+
+        return L_values
+
+    def _weights(self, points):
+        """Evaluate fixed EOS factors at points of shape (N_star, 2)."""
+
+        vector = points[:, self.n_1:self.n_1 + 1]
+        phi = jax.vmap(self._phi)(points[:, self.n_0])
+        L_values = self._mixing_values(vector)
+
+        return jnp.einsum('nb,nbq->nq', phi, L_values)
+
+    def _covariance(self, params, x1, y1):
+        """Keep both fixed factors while varying only the r_q parameters."""
+
+        if len(params.params_list) != self.N_correlation:
+            raise ValueError("Supply one trainable parameter object per r_q.")
+        points = jnp.stack([x1, y1])
+        weights = self._weights(points)
+        vector = points[:, self.n_1:self.n_1 + 1]
+        correlations = jnp.stack([jnp.asarray(self.correlation_kernel_list[q].covfn(params.params_list[q], *(tuple(vector[0]) + tuple(vector[1])))).reshape(()) for q in range(self.N_correlation)])
+        return jnp.dot(weights[0], correlations * weights[1])
+
+    @partial(jit, static_argnames=['self'])
+    def log_prior(self, params: Params) -> jnp.float64:
+        """The log prior for the trainable r_q parameters only."""
+
+        sum_p = 0.0
+        for q in range(self.N_correlation):
+            prior = self.correlation_kernel_list[q].log_prior(params.params_list[q])
+            if prior is not None:
+                sum_p += jnp.sum(prior)
+        return sum_p
+
+    @partial(jit, static_argnames=['self'])
+    def log_prior_sampling(self, params: Params) -> jnp.float64:
+        """Delegate sampling-space priors and Jacobians to each r_q."""
+
+        sum_p = 0.0
+        for q in range(self.N_correlation):
+            prior = self.correlation_kernel_list[q].log_prior_sampling(params.params_list[q])
+            if prior is not None:
+                sum_p += jnp.sum(prior)
+        return sum_p
+
+    def _kernel_matrix_train(self, params):
+        """Assemble coefficient covariance blocks L_i diag(r_q) L_j.T."""
+
+        if len(params.params_list) != self.N_correlation:
+            raise ValueError("Supply one trainable parameter object per r_q.")
+        K_tt = jnp.zeros_like(self._S_delta)
+        for q in range(self.N_correlation):
+            R_q = jnp.reshape(
+                self.correlation_kernel_list[q].kernel_sameX(params.params_list[q], self.x_array),
+                (self.M, self.M),
+            )
+            L_q = self._L_array[:, :, q]
+
+            # Indices are (density_i, basis_a, density_j, basis_b).
+            blocks = jnp.einsum('ia,ij,jb->iajb', L_q, R_q, L_q)
+            if self.coefficient_layout == 'basis_major':
+                blocks = jnp.transpose(blocks, (1, 0, 3, 2))
+
+            K_tt += jnp.reshape(blocks, self._S_delta.shape)
+        return K_tt
+
+    @partial(jit, static_argnames=['self'])
+    def minuslogLH_trainable(self, params: PyTreeNode) -> jnp.ndarray:
+        """Coefficient-space covariance likelihood with fixed L and trainable r_q."""
+
+        K_tt = self._kernel_matrix_train(params)
+        c, low = cho_factor(K_tt + self._epsilon_M, lower=True)
+        logdet_K = 2.0 * jnp.sum(jnp.log(jnp.diag(c)))
+        inv_K_S = cho_solve((c, low), self._S_delta)
+        trace_val = jnp.trace(inv_K_S)
+        return ((self._H - 1) / 2) * (logdet_K + trace_val)
+
+    @partial(jit, static_argnames=['self'])
+    def minuslogPS_trainable(self, params: PyTreeNode, prior_coeff=1.0) -> jnp.ndarray:
+        """Covariance posterior using priors for r_q only."""
+
+        return self.minuslogLH_trainable(params) - prior_coeff * self.log_prior(params)
+
+    @partial(jit, static_argnames=['self'])
+    def covfn_train(self, params: Params, x1: jnp.ndarray, y1: jnp.ndarray) -> jnp.float64:
+        """Calculate the covariance, training only the r_q parameters."""
+
+        return self._covariance(params, x1, y1)
+
+    def samples_make(self, key: jax.random.PRNGKey, shape: Union[int, Tuple[int, ...]] = ()) -> jnp.float64:
+        """Concatenate r_q samples along their last parameter axis.
+
+        Child samplers must use matching batch axes and a final parameter axis
+        for batched draws. Scalar draws are accepted for a single parameter.
+        """
+
+        keys = jax.random.split(key, self.N_correlation)
+        p = [jnp.atleast_1d(self.correlation_kernel_list[q].samples_make(keys[q], shape)) for q in range(self.N_correlation)]
+        return jnp.concatenate(p, axis=-1)
+
+    @partial(jit, static_argnames=['self'])
+    def covfn(self, params: Params, *xy) -> jnp.float64:
+        """Accept scalar coordinates (x[0], x[1], y[0], y[1]) for AD."""
+
+        x1 = jnp.stack(xy[0:self._n])
+        y1 = jnp.stack(xy[self._n:])
+
+        return self._covariance(params, x1, y1)
+
+    def get_step_LH_trainable(self, step, opt_state):
+        """Update the parameter with the optimizer by automatic differentiation feature. (minuslogLH_trainable)"""
+        params = self.get_params(opt_state)
+        
+        loss, grads = self._jit_vgLH_trainable(params)
+
+        opt_state = self.opt_update(step, grads, opt_state)
+        
+        return loss, opt_state, grads
+
+    def get_step_PS_trainable(self, step, opt_state, prior_coeff):
+        """Update the parameter with the optimizer by automatic differentiation feature. (minuslogPS_trainable)"""
+        params = self.get_params(opt_state)
+        
+        loss, grads = self._jit_vgPS_trainable(params, prior_coeff = prior_coeff)
+
+        opt_state = self.opt_update(step, grads, opt_state)
+        
+        return loss, opt_state, grads
+
+    def get_train_LH_trainable(self, opt_init, opt_update, get_params, init_params : PyTreeNode, num_steps : jnp.int64, num_steps_confirm : jnp.int64, print_grad = False):
+        """Train the model with the Maximum Marginal (Log)-Likelihood Estimation(MMLE). (minuslogLH_trainable)"""
+        
+        self.opt_init = opt_init
+        self.opt_update = jit(opt_update)
+        self.get_params = jit(get_params)
+        
+        loss_array = np.zeros(num_steps+1, np.float64)
+        opt_state = self.opt_init(init_params)
+
+        for i in range(num_steps + 1):
+            value, opt_state, grads = self.get_step_LH_trainable(i, opt_state)
+            loss_array[i] = value
+            if i % num_steps_confirm  == 0:
+                print(i, value)
+                if (print_grad):
+                    print(grads)
+
+        params = self.get_params(opt_state)
+        loss_array = jnp.array(loss_array)
+        processed_unit = params.process_unit()
+
+        value = self.minuslogLH_trainable(params)
+        print(f"Minus log value = {value}")
+        params.print_Params()
+        
+        return loss_array, processed_unit, params
+
+    def get_train_PS_trainable(self, opt_init, opt_update, get_params, init_params : PyTreeNode, num_steps : jnp.int64, num_steps_confirm : jnp.int64, prior_coeff = 1.0, print_grad = False):
+        """Train the model with the Maximum Marginal a Posterior Estimation(MMAP). (minuslogPS_trainable)"""
+        
+        self.opt_init = opt_init
+        self.opt_update = jit(opt_update)
+        self.get_params = jit(get_params)
+        
+        loss_array = np.zeros(num_steps+1, np.float64)
+        opt_state = self.opt_init(init_params)
+
+        for i in range(num_steps + 1):
+            value, opt_state, grads = self.get_step_PS_trainable(i, opt_state, prior_coeff)
+            loss_array[i] = value
+            if i % num_steps_confirm  == 0:
+                print(i, value)
+                if (print_grad):
+                    print(grads)
+
+        params = self.get_params(opt_state)
+        loss_array = jnp.array(loss_array)
+        processed_unit = params.process_unit()
+
+        value = self.minuslogPS_trainable(params, prior_coeff = prior_coeff)
+        print(f"Minus log value = {value}")
+        params.print_Params()
+        
+        return loss_array, processed_unit, params
+
+    def get_step_LH_trainable_optax(self, step, params, opt_state):
+        """Update the parameter with the optimizer by automatic differentiation feature. (minuslogLH)"""
+        loss, grads = self._jit_vgLH_trainable(params)
+
+        params, opt_state = self.jitted_update(params, opt_state, grads)
+        
+        return loss, params, opt_state, grads
+
+    def get_step_PS_trainable_optax(self, step, params, opt_state, prior_coeff):
+        """Update the parameter with the optimizer by automatic differentiation feature. (minuslogPS)"""
+        loss, grads = self._jit_vgPS_trainable(params, prior_coeff = prior_coeff)
+        
+        params, opt_state = self.jitted_update(params, opt_state, grads)
+        
+        return loss, params, opt_state, grads
+
+    def get_train_LH_trainable_optax(self, optimizer, init_params : PyTreeNode, num_steps : jnp.int64, num_steps_confirm : jnp.int64, print_grad = False):
+        """Train the model with the Maximum Marginal (Log)-Likelihood Estimation(MMLE) with optax. (minuslogLH_trainable)"""
+        
+        self.optimizer = optimizer
+        
+        @jit
+        def jitted_update(params, opt_state, grads):
+            updates, opt_state = self.optimizer.update(grads, opt_state, params)
+            params = optax.apply_updates(params, updates)
+            return params, opt_state
+        
+        self.jitted_update = jitted_update
+        
+        loss_array = np.zeros(num_steps+1, np.float64)
+        
+        opt_state = self.optimizer.init(init_params)
+        params = init_params
+
+        for i in range(num_steps + 1):
+            value, params, opt_state, grads = self.get_step_LH_trainable_optax(i, params, opt_state)
+            loss_array[i] = value
+            if i % num_steps_confirm  == 0:
+                print(i, value)
+                if (print_grad):
+                    print(grads)
+
+        loss_array = jnp.array(loss_array)
+        processed_unit = params.process_unit()
+
+        value = self.minuslogLH_trainable(params)
+        print(f"Minus log value = {value}")
+        params.print_Params()
+        
+        return loss_array, processed_unit, params, opt_state
+
+    def get_train_PS_trainable_optax(self, optimizer, init_params : PyTreeNode, num_steps : jnp.int64, num_steps_confirm : jnp.int64, prior_coeff = 1.0, print_grad = False):
+        """Train the model with the Maximum Marginal a Posterior Estimation(MMAP) with optax. (minuslogPS_trainable)"""
+        
+        self.optimizer = optimizer
+        
+        @jit
+        def jitted_update(params, opt_state, grads):
+            updates, opt_state = self.optimizer.update(grads, opt_state, params)
+            params = optax.apply_updates(params, updates)
+            return params, opt_state
+        
+        self.jitted_update = jitted_update
+        
+        loss_array = np.zeros(num_steps+1, np.float64)
+        
+        opt_state = self.optimizer.init(init_params)
+        params = init_params
+
+        for i in range(num_steps + 1):
+            value, params, opt_state, grads = self.get_step_PS_trainable_optax(i, params, opt_state, prior_coeff)
+            loss_array[i] = value
+            if i % num_steps_confirm  == 0:
+                print(i, value)
+                if (print_grad):
+                    print(grads)
+
+        value = self.minuslogPS_trainable(params, prior_coeff = prior_coeff)
+        loss_array = jnp.array(loss_array)
+        processed_unit = params.process_unit()
+
+        print(f"Minus log value = {value}")
+        params.print_Params()
+        
+        return loss_array, processed_unit, params, opt_state 
+    
 class cov_multi_sum_Kernel(Kernel):
     """The summed kernel with multi kernels for covariance matrix.
     
@@ -5324,7 +6591,189 @@ class PolyKernel_nD_multi(PolyKernel):
                 cols.append(z)
             rows.append(cols)
         return jnp.block(rows)
-      
+    
+class PolyFeatureKernel(Kernel):
+    """Polynomial-feature kernel. g(t) = sum_j coeffs[j] * t**orders[j]
+    For vector inputs:
+        k(x, y) = sum_i g_p(x[i]) * g_p(y[i])
+    """
+    
+    """State instance variables
+    
+    variables:
+    :var _Kernel_n: jnp.int64 -- The number of (sub-)kernel inside of kernel.
+    :var _n: jnp.int64 -- The dimension of the model.
+    :var orders: jnp.ndarray -- The orders of the polynomials.
+    :var prior_coeffs: List[Prior_Info] -- The List of priors for coefficients.
+    """
+
+    def __init__(self, n, orders_array, prior_coeffs=None):
+        self._Kernel_n = 1
+        self._n = n
+
+        if self._n < 1:
+            raise ValueError("n must be positive.")
+
+        orders = np.asarray(orders_array)
+        if orders.ndim != 1 or orders.size == 0:
+            raise ValueError("orders_array must be a non-empty 1D array.")
+        if not np.issubdtype(orders.dtype, np.integer) or np.any(orders < 0):
+            raise ValueError("Polynomial orders must be non-negative integers.")
+
+        self.orders = jnp.asarray(orders)
+        # Fixed Python integer powers avoid tracer-to-int conversions inside jit.
+        self._orders = tuple(int(power) for power in orders)
+        self.prior_coeffs = prior_coeffs
+
+        if prior_coeffs is not None and len(prior_coeffs) != len(self._orders):
+            raise ValueError("Supply one prior per entry of orders_array.")
+
+    def _feature(self, params: PolyFeatureParams, x):
+        value = jnp.zeros_like(x)
+        for j, power in enumerate(self._orders):
+            value += params.coeffs[j] * x**power
+        return value
+
+    @partial(jit, static_argnames=["self"])
+    def feature(self, params: PolyFeatureParams, x):
+        """Return the elementwise polynomial feature vector."""
+        return self._feature(params, x)
+
+    @partial(jit, static_argnames=["self"])
+    def covfn_train(self, params: PolyFeatureParams, x1, y1):
+        """Return a scalar covariance for two points of shape (n,)."""
+        feature_x = self._feature(params, x1)
+        feature_y = self._feature(params, y1)
+        return jnp.dot(feature_x, feature_y)
+
+    @partial(jit, static_argnames=['self'])
+    def log_prior(self, params : Params) -> jnp.float64:
+        """The log prior for the kernel parameters, which is the log prior for the coefficient."""
+        
+        sum_p = 0.0
+        for i in range(len(params.coeffs)):
+            sum_p += jnp.log(self.prior_coeffs[i].Prior_Possibility(coeffs[i]))
+        
+        return sum_p
+    
+    @partial(jit, static_argnames=['self'])
+    def log_prior_sampling(self, params : Params) -> jnp.float64:
+        """The log prior for sampling the kernel parameters, which is the sum of the log prior for each kernel, but with the log of the coefficients."""
+        
+        sum_p = 0.0
+        for i in range(len(params.coeffs)):
+            sum_p += jnp.log(self.prior_coeffs[i].Prior_Possibility(coeffs[i]))
+        
+        return sum_p
+    
+    def samples_make(self, key: jax.random.PRNGKey, shape : Union[int, Tuple[int, ...]] = ()) -> jnp.float64:
+        """Generate samples from the kernel."""
+        
+        keys = jax.random.split(key, len(self.prior_coeffs))
+        
+        p = []
+        for i in range(len(self.prior_coeffs)):
+            p.append(self.prior_coeffs[i].Prior_Gen(keys[i], shape))
+        
+        p0 = np.array(p[0])
+        for i in range(1, len(p)):
+            p0 = np.concatenate((p0, p[i]), axis=1)
+        
+        return p0
+
+    @partial(jit, static_argnames=["self"])
+    def covfn(self, params: PolyFeatureParams, *xy):
+        """Accept two point vectors or the original 2*n scalar coordinates."""
+
+        x1 = jnp.stack(xy[: self._n])
+        y1 = jnp.stack(xy[self._n :])
+        
+        feature_x = self._feature(params, x1)
+        feature_y = self._feature(params, y1)
+        
+        return jnp.dot(feature_x, feature_y)
+    
+class PolyFeatureKernel_nD_multi(PolyFeatureKernel):
+    """Automatic Differentiation Support for the Polynomial Feature kernel, only carries single order.
+    
+    
+    """
+    
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_1(self, params : Params, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the first variable"""
+        f = self.covfn
+        
+        for i in range(self._n):
+            for _ in range(order_array[i]):
+                f  = grad(f, argnums=i + 1)
+        
+        return f(params, *xy)
+
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_2(self, params : Params, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the second variable"""
+        f = self.covfn
+        
+        for i in range(self._n):
+            for _ in range(order_array[i]):
+                f  = grad(f, argnums=self._n + i + 1)
+        
+        return f(params, *xy)
+
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_12(self, params : Params, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the first and second variable"""
+        f = self.derivative_kernel_1
+        
+        for i in range(self._n, 2 * self._n):
+            for _ in range(order_array[i]):
+                f  = grad(f, argnums=i + 2)
+        
+        return f(params, order_array[0 : self._n], *xy)
+    
+    @partial(jit, static_argnames=['self', 'orderm'])
+    def kernel_sameX_derivative(self, params : Params, X : jnp.ndarray, orderm : jnp.ndarray):
+        """Calculate kernel for same X with derivatives for the first and second variable by jitting row by row"""
+        rows = []
+        for i in range(len(orderm)):
+            cols = []
+            for j in range(len(orderm[0])):
+                z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][j][:], *(tuple(x) + tuple(y))))(X))(X)
+                cols.append(z)
+            rows.append(cols)
+        return jnp.block(rows)
+
+    @partial(jit, static_argnames=['self', 'order'])
+    def kernel_diffX_derivative_1(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, order : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the first variable by jitting row by row"""
+        rows = []
+        for i in range(len(order)):
+            z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_1(params, order[i][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+            rows.append(z)
+        return jnp.concatenate(rows, axis=0)
+    
+    @partial(jit, static_argnames=['self', 'order'])
+    def kernel_diffX_derivative_2(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, order : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the second variable by jitting column by column"""
+        cols = []
+        for i in range(len(order)):
+            z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_2(params, order[i][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+            cols.append(z)
+        return jnp.concatenate(cols, axis=1)
+    
+    @partial(jit, static_argnames=['self', 'orderm'])
+    def kernel_diffX_derivative(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, orderm : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the first and second variable by jitting row by row"""
+        rows = []
+        for i in range(len(orderm)):
+            cols = []
+            for j in range(len(orderm[0])):
+                z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][j][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+                cols.append(z)
+            rows.append(cols)
+        return jnp.block(rows)
+    
 @jit
 def Loss_function_kernel(coeff_param : jnp.ndarray, func: jnp.ndarray, y_diff : jnp.ndarray):
     """Loss function for the (predefined) mean function fitting."""
@@ -5401,6 +6850,9 @@ KERNEL_TO_PARAMS = {
     "MercerKernel": "NoParams",
     "MercerKernel_nD_multi": "NoParams",
     "MercerKernel_input_derivative_flexible": "NoParams",
+    "dimension_specific_2D_polynomial_covariance_kernel": "NoParams",
+    "dimension_specific_2D_polynomial_covariance_kernel_nD_multi": "NoParams",
+    "dimension_specific_2D_polynomial_covariance_kernel_input_derivative_flexible": "NoParams",    
     "FixedNoiseKernel_cov_train": "LambdaParams",
     "FixedNoiseKernel_cov_train_nD_multi": "LambdaParams",
     "MaternKernel": "MaternParams",
@@ -5415,10 +6867,16 @@ KERNEL_TO_PARAMS = {
     "RBFKernel_log_nD_multi": "RBFParams",
     "RQKernel": "RQParams",
     "RQKernel_nD_multi": "RQParams",
+    "SymmetricSingleKernel": "Params", 
+    "SymmetricSingleKernel_nD_multi": "Params", 
+    "SymmetricGeneralKernel": "Params",
+    "SymmetricGeneralKernel_nD_multi": "Params",   
     "multi_CSKernel": "multi_CS_Params",
     "multi_CSKernel_nD_multi": "multi_CS_Params",
     "multi_CSKernel_flexible": "multi_CS_flexible_Params",
     "multi_CSKernel_flexible_nD_multi": "multi_CS_flexible_Params",
+    "trainable_multi_sum_Kernel" : "Trainable_multi_Kernel_Params",
+    "trainable_dimension_specific_2D_polynomial_covariance_kernel" : "Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params",
     "cov_multi_sum_Kernel": "multi_Kernel_Params",
     "cov_multi_sum_Kernel_nD_multi": "multi_Kernel_Params",
     "multi_sum_Kernel": "multi_Kernel_Params",
@@ -5431,6 +6889,8 @@ KERNEL_TO_PARAMS = {
     "multi_prod_Kernel_nD_multi_dim_separate": "multi_Kernel_Params",
     "PolyKernel": "PolyParams",
     "PolyKernel_nD_multi": "PolyParams",
+    "PolyFeatureKernel": "PolyFeatureParams",
+    "PolyFeatureKernel_nD_multi": "PolyFeatureParams",
 }
 
 # _input_derivative for FixedNoiseKernel_cov, MaternKernel, RQKernel, multi_CPKernel, multi_CPKernel_flexible, multi_sum_Kernel, multi_sum_Kernel_dim_separate, multi_prod_Kernel, multi_prod_Kernel_dim_separate, PolyKernel should be updated

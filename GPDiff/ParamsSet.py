@@ -389,13 +389,56 @@ class PolyParams(Params):
         return
     
 PolyParams.register()
-    
+
 def initialize_PolyParams(n_value : jnp.int64) -> PolyParams:
     """Pre-Initialization"""
     
     logcoeff = jnp.ones(n_value) * jnp.log(2.0)
     
     return PolyParams(logcoeff)
+
+@dataclass(slots=True)
+class PolyFeatureParams(Params):
+    """Parameters for k_g(x, x') = g(x) * g(x').
+
+    coeffs[j] is the signed coefficient of x**j,
+    including coeffs[0] for the constant term.
+    """
+
+    coeffs: jnp.ndarray
+
+    def __init__(self, coeffs: jnp.ndarray):
+        self.coeffs = coeffs
+        self.__class__._field_names = tuple(f.name for f in fields(self))
+
+    def process_unit(self):
+        """Return the polynomial coefficients."""
+        return self.coeffs
+
+    def save_Params(self, filename="model"):
+        """Save the polynomial coefficients."""
+        np.save(f"{filename}_coeffs.npy", np.asarray(self.coeffs))
+
+    def load_Params(self, filename="model"):
+        """Load the polynomial coefficients."""
+        self.coeffs = jnp.asarray(np.load(f"{filename}_coeffs.npy", allow_pickle=False))
+
+    def print_Params(self):
+        print(f"Polynomial coefficients [a_0, ..., a_p] = {fmt_arr(self.coeffs)}")
+
+PolyFeatureParams.register()
+
+def initialize_PolyFeatureParams(
+    order: int = 2,
+) -> PolyFeatureParams:
+    """Initialize with g(delta) = 1."""
+    if order < 0:
+        raise ValueError("order must be non-negative.")
+
+    coeffs = jnp.zeros(order + 1, dtype=jnp.float64)
+    coeffs = coeffs.at[0].set(1.0)
+
+    return PolyFeatureParams(coeffs)
 
 @dataclass(slots=True)
 class Trainable_multi_Kernel_Params(PyTreeNode):
@@ -456,6 +499,48 @@ class Trainable_multi_Kernel_Params(PyTreeNode):
         return cls(**dict(zip(aux_data, children)))
 
 Trainable_multi_Kernel_Params.register()
+
+@dataclass(slots=True)
+class Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params(PyTreeNode):
+    """Only the trainable correlation-kernel parameters, in r_q order."""
+
+    params_list: List[Union['Params', 'multi_Kernel_Params']]
+    _field_names = None
+
+    def __init__(self, params_list):
+        self.params_list = list(params_list)
+        self.__class__._field_names = tuple(f.name for f in fields(self))
+
+    def process_unit(self):
+        """Return the physical parameters for each correlation kernel."""
+        return [params.process_unit() for params in self.params_list]
+
+    def save_Params(self, filename='model'):
+        """Save the trainable correlation-kernel parameters."""
+        for i in range(len(self.params_list)):
+            self.params_list[i].save_Params(filename + f"_{i}th")
+        return
+
+    def load_Params(self, filename='model'):
+        """Load the trainable correlation-kernel parameters."""
+        for i in range(len(self.params_list)):
+            self.params_list[i].load_Params(filename + f"_{i}th")
+        return
+
+    def print_Params(self):
+        for i in range(len(self.params_list)):
+            print(f"{i}th Correlation Kernel")
+            self.params_list[i].print_Params()
+        return
+
+    def tree_flatten(self):
+        return tuple(getattr(self, name) for name in self._field_names), self._field_names
+
+    @classmethod
+    def tree_unflatten(cls, aux_data, children):
+        return cls(**dict(zip(aux_data, children)))
+
+Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params.register()
 
 @dataclass(slots=True)
 class multi_Kernel_Params(PyTreeNode):
@@ -653,7 +738,9 @@ CLASS_MAP = {
     "RBFParams": RBFParams,
     "RQParams": RQParams,
     "PolyParams": PolyParams,
+    "PolyFeatureParams": PolyFeatureParams,
     "Trainable_multi_Kernel_Params": Trainable_multi_Kernel_Params,
+    "Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params": Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params,
     "multi_Kernel_Params": multi_Kernel_Params,
     "multi_CS_Params": multi_CS_Params,
     "multi_CS_flexible_Params": multi_CS_flexible_Params

@@ -3076,6 +3076,352 @@ class RQKernel_nD_multi(RQKernel):
                 cols.append(z)
             rows.append(cols)
         return jnp.block(rows)
+
+class SymmetricSingleKernel(Kernel):
+    """Symmetrized Single kernel which satisfies k(x,x') = k(Rx, Rx') under reflection of a specified coordinate axis.
+    
+    
+    """
+    
+    """State instance variables
+    
+    variables:
+    :var _Kernel_n: jnp.int64 -- The number of the kernels.
+    :var _n: jnp.int64 -- The dimension of the model.
+    :var _single_kernel: Kernel -- The single kernel which satisfies k(x,x') = k(Rx, Rx')
+    :var _symmetry_axis: int -- The specified axis of symmetry. Default value is 0.
+    """
+    _single_kernel: Kernel
+    _symmetry_axis: int
+    
+        
+    def __init__(self, n: jnp.int32, single_kernel, symmetry_axis: int = 0):
+        """Initialization with given paramters"""
+        self._Kernel_n = 1
+        self._n = n
+        self._single_kernel = single_kernel
+        self._symmetry_axis = int(symmetry_axis)
+    
+    """Getters and Setters for the instance variables"""        
+    @property
+    def single_kernel(self):
+        return self._single_kernel
+    
+    @single_kernel.setter
+    def single_kernel(self, single_kernel_value):
+        self._single_kernel = single_kernel_value
+       
+    @property
+    def symmetry_axis(self):
+        return self._symmetry_axis
+
+    @symmetry_axis.setter
+    def symmetry_axis(self, symmetry_axis_value):
+        self._symmetry_axis = symmetry_axis_value
+    
+    @partial(jit, static_argnames=['self'])
+    def covfn_train(self, params : Params, x1 : jnp.ndarray, y1 : jnp.ndarray) -> jnp.float64:
+        """Calculate kernel for training purpose."""
+        
+        axis = self._symmetry_axis
+
+        y1_reflected = y1.at[axis].set(-y1[axis])
+
+        result = 0.5 * (self._single_kernel.covfn_train(params, x1, y1) + self._single_kernel.covfn_train(params, x1, y1_reflected))
+
+        return jnp.squeeze(result)
+    
+    @partial(jit, static_argnames=['self'])
+    def log_prior(self, params : Params) -> jnp.float64:
+        """The log prior for the kernel parameters, which is the sum of the log prior for each kernel"""
+
+        return self._single_kernel.log_prior(params)
+    
+    @partial(jit, static_argnames=['self'])
+    def log_prior_sampling(self, params : Params) -> jnp.float64:
+        """The log prior for the kernel parameters, which is the sum of the log prior for each parameter, but with the log of the parameters"""
+
+        return self._single_kernel.log_prior_sampling(params)
+    
+    def samples_make(self, key: jax.random.PRNGKey, shape : Union[int, Tuple[int, ...]] = ()) -> jnp.float64:
+        """Generate samples from the kernel"""
+
+        return self._single_kernel.samples_make(key, shape)
+    
+    @partial(jit, static_argnames=['self'])
+    def covfn(self, params : PyTreeNode, *xy) -> jnp.float64:
+        """Calculate kernel for test and automatic differentiation purpose."""
+    
+        x1 = jnp.stack(xy[0 : self._n])
+        y1 = jnp.stack(xy[self._n : ])
+
+        axis = self._symmetry_axis
+
+        y1_reflected = y1.at[axis].set(-y1[axis])
+
+        result = 0.5 * (self._single_kernel.covfn(params, *x1, *y1) + self._single_kernel.covfn(params, *x1, *y1_reflected))
+
+        return jnp.squeeze(result)
+    
+class SymmetricSingleKernel_nD_multi(SymmetricSingleKernel):
+    """Automatic differentiation support for the SymmetricSingleKernel.
+    
+    
+    """
+    
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_1(self, params : PyTreeNode, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the first variable"""
+        eval_s = ""
+        for i in range(self._n - 1, -1, -1):
+            eval_s += "".join(["grad("]*order_array[i])
+        eval_s += "self.covfn"
+        for i in range(0, self._n):
+            eval_s += "".join([f", argnums={i + 1})"]*order_array[i]) 
+        return eval(eval_s)(params, *xy)
+
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_2(self, params : PyTreeNode, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the second variable"""
+        eval_s = ""
+        for i in range(self._n - 1, -1, -1):
+            eval_s += "".join(["grad("]*order_array[i])
+        eval_s += "self.covfn"
+        for i in range(0, self._n):
+            eval_s += "".join([f", argnums={self._n + i + 1})"]*order_array[i]) 
+        return eval(eval_s)(params, *xy)
+
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_12(self, params : PyTreeNode, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the first and second variable"""
+        eval_s = ""
+        for i in range(self._n + self._n - 1, self._n - 1, -1):
+            eval_s += "".join(["grad("]*order_array[i])
+        eval_s += "self.derivative_kernel_1"
+        for i in range(self._n, self._n + self._n):
+            eval_s += "".join([f", argnums={i + 2})"]*order_array[i])
+        return eval(eval_s)(params, order_array[0 : self._n], *xy)
+    
+    @partial(jit, static_argnames=['self', 'orderm'])
+    def kernel_sameX_derivative(self, params : Params, X : jnp.ndarray, orderm : jnp.ndarray):
+        """Calculate kernel for same X with derivatives for the first and second variable"""
+        rows = []
+        for i in range(len(orderm)):
+            cols = []
+            for j in range(len(orderm[0])):
+                z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][j][:], *(tuple(x) + tuple(y))))(X))(X)
+                cols.append(z)
+            rows.append(cols)
+        return jnp.block(rows)
+
+    @partial(jit, static_argnames=['self', 'order'])
+    def kernel_diffX_derivative_1(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, order : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the first variable"""
+        rows = []
+        for i in range(len(order)):
+            z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_1(params, order[i][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+            rows.append(z)
+        return jnp.concatenate(rows, axis=0)
+    
+    @partial(jit, static_argnames=['self', 'order'])
+    def kernel_diffX_derivative_2(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, order : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the second variable"""
+        cols = []
+        for i in range(len(order)):
+            z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_2(params, order[i][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+            cols.append(z)
+        return jnp.concatenate(cols, axis=1)
+    
+    @partial(jit, static_argnames=['self', 'orderm'])
+    def kernel_diffX_derivative(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, orderm : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the first and second variable"""
+        rows = []
+        for i in range(len(orderm)):
+            cols = []
+            for j in range(len(orderm[0])):
+                z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][j][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+                cols.append(z)
+            rows.append(cols)
+        return jnp.block(rows)
+    
+class SymmetricGeneralKernel(Kernel):
+    """Symmetrized general kernel under reflection of a specified coordinate axis.
+    
+    
+    """
+    
+    """State instance variables
+    
+    variables:
+    :var _Kernel_n: jnp.int64 -- The number of the kernels.
+    :var _n: jnp.int64 -- The dimension of the model.
+    :var _single_kernel: Kernel -- The general single kernel.
+    :var _symmetry_axis: int -- The specified axis of symmetry. Default value is 0.
+    """
+    _single_kernel: Kernel
+    _symmetry_axis: int
+    
+        
+    def __init__(self, n: jnp.int32, single_kernel, symmetry_axis: int = 0):
+        """Initialization with given paramters"""
+        self._Kernel_n = 1
+        self._n = n
+        self._single_kernel = single_kernel
+        self._symmetry_axis = int(symmetry_axis)
+    
+    """Getters and Setters for the instance variables"""        
+    @property
+    def single_kernel(self):
+        return self._single_kernel
+    
+    @single_kernel.setter
+    def single_kernel(self, single_kernel_value):
+        self._single_kernel = single_kernel_value
+       
+    @property
+    def symmetry_axis(self):
+        return self._symmetry_axis
+
+    @symmetry_axis.setter
+    def symmetry_axis(self, symmetry_axis_value):
+        self._symmetry_axis = symmetry_axis_value
+    
+    @partial(jit, static_argnames=['self'])
+    def covfn_train(self, params : Params, x1 : jnp.ndarray, y1 : jnp.ndarray) -> jnp.float64:
+        """Calculate kernel for training purpose."""
+        
+        axis = self._symmetry_axis
+
+        x1_reflected = x1.at[axis].set(-x1[axis])
+        y1_reflected = y1.at[axis].set(-y1[axis])
+
+        result = 0.25 * (
+            self._single_kernel.covfn_train(params, x1, y1)
+            + self._single_kernel.covfn_train(params, x1_reflected, y1)
+            + self._single_kernel.covfn_train(params, x1, y1_reflected)
+            + self._single_kernel.covfn_train(params, x1_reflected, y1_reflected)
+        )
+
+        return jnp.squeeze(result)
+    
+    @partial(jit, static_argnames=['self'])
+    def log_prior(self, params : Params) -> jnp.float64:
+        """The log prior for the kernel parameters, which is the sum of the log prior for each kernel"""
+
+        return self._single_kernel.log_prior(params)
+    
+    @partial(jit, static_argnames=['self'])
+    def log_prior_sampling(self, params : Params) -> jnp.float64:
+        """The log prior for the kernel parameters, which is the sum of the log prior for each parameter, but with the log of the parameters"""
+
+        return self._single_kernel.log_prior_sampling(params)
+    
+    def samples_make(self, key: jax.random.PRNGKey, shape : Union[int, Tuple[int, ...]] = ()) -> jnp.float64:
+        """Generate samples from the kernel"""
+
+        return self._single_kernel.samples_make(key, shape)
+    
+    @partial(jit, static_argnames=['self'])
+    def covfn(self, params : PyTreeNode, *xy) -> jnp.float64:
+        """Calculate kernel for test and automatic differentiation purpose."""
+    
+        x1 = jnp.stack(xy[0 : self._n])
+        y1 = jnp.stack(xy[self._n : ])
+
+        axis = self._symmetry_axis
+
+        x1_reflected = x1.at[axis].set(-x1[axis])
+        y1_reflected = y1.at[axis].set(-y1[axis])
+
+        result = 0.25 * (
+            self._single_kernel.covfn(params, *x1, *y1)
+            + self._single_kernel.covfn(params, *x1_reflected, *y1)
+            + self._single_kernel.covfn(params, *x1, *y1_reflected)
+            + self._single_kernel.covfn(params, *x1_reflected, *y1_reflected)
+        )
+
+        return jnp.squeeze(result)
+    
+class SymmetricGeneralKernel_nD_multi(SymmetricGeneralKernel):
+    """Automatic differentiation support for the SymmetricGeneralKernel.
+    
+    
+    """
+    
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_1(self, params : PyTreeNode, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the first variable"""
+        eval_s = ""
+        for i in range(self._n - 1, -1, -1):
+            eval_s += "".join(["grad("]*order_array[i])
+        eval_s += "self.covfn"
+        for i in range(0, self._n):
+            eval_s += "".join([f", argnums={i + 1})"]*order_array[i]) 
+        return eval(eval_s)(params, *xy)
+
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_2(self, params : PyTreeNode, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the second variable"""
+        eval_s = ""
+        for i in range(self._n - 1, -1, -1):
+            eval_s += "".join(["grad("]*order_array[i])
+        eval_s += "self.covfn"
+        for i in range(0, self._n):
+            eval_s += "".join([f", argnums={self._n + i + 1})"]*order_array[i]) 
+        return eval(eval_s)(params, *xy)
+
+    @partial(jit, static_argnames=['self', 'order_array'])
+    def derivative_kernel_12(self, params : PyTreeNode, order_array : jnp.ndarray, *xy):
+        """Calculate the derivative for the first and second variable"""
+        eval_s = ""
+        for i in range(self._n + self._n - 1, self._n - 1, -1):
+            eval_s += "".join(["grad("]*order_array[i])
+        eval_s += "self.derivative_kernel_1"
+        for i in range(self._n, self._n + self._n):
+            eval_s += "".join([f", argnums={i + 2})"]*order_array[i])
+        return eval(eval_s)(params, order_array[0 : self._n], *xy)
+    
+    @partial(jit, static_argnames=['self', 'orderm'])
+    def kernel_sameX_derivative(self, params : Params, X : jnp.ndarray, orderm : jnp.ndarray):
+        """Calculate kernel for same X with derivatives for the first and second variable"""
+        rows = []
+        for i in range(len(orderm)):
+            cols = []
+            for j in range(len(orderm[0])):
+                z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][j][:], *(tuple(x) + tuple(y))))(X))(X)
+                cols.append(z)
+            rows.append(cols)
+        return jnp.block(rows)
+
+    @partial(jit, static_argnames=['self', 'order'])
+    def kernel_diffX_derivative_1(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, order : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the first variable"""
+        rows = []
+        for i in range(len(order)):
+            z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_1(params, order[i][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+            rows.append(z)
+        return jnp.concatenate(rows, axis=0)
+    
+    @partial(jit, static_argnames=['self', 'order'])
+    def kernel_diffX_derivative_2(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, order : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the second variable"""
+        cols = []
+        for i in range(len(order)):
+            z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_2(params, order[i][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+            cols.append(z)
+        return jnp.concatenate(cols, axis=1)
+    
+    @partial(jit, static_argnames=['self', 'orderm'])
+    def kernel_diffX_derivative(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, orderm : jnp.ndarray):
+        """Calculate kernel for different X with derivatives for the first and second variable"""
+        rows = []
+        for i in range(len(orderm)):
+            cols = []
+            for j in range(len(orderm[0])):
+                z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][j][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+                cols.append(z)
+            rows.append(cols)
+        return jnp.block(rows)
     
 class multi_CSKernel(Kernel):
     """The multi Change Surface kernel with multi kernels
@@ -4498,7 +4844,109 @@ class PolyKernel_nD_multi(PolyKernel):
             rows.append(cols)
         return jnp.block(rows)
       
-    """The nD RBF kernels with correlated derivatives
+class PolyFeatureKernel(Kernel):
+    """Polynomial-feature kernel. g(t) = sum_j coeffs[j] * t**orders[j]
+    For vector inputs:
+        k(x, y) = sum_i g_p(x[i]) * g_p(y[i])
+    """
+    
+    """State instance variables
+    
+    variables:
+    :var _Kernel_n: jnp.int64 -- The number of (sub-)kernel inside of kernel.
+    :var _n: jnp.int64 -- The dimension of the model.
+    :var orders: jnp.ndarray -- The orders of the polynomials.
+    :var prior_coeffs: List[Prior_Info] -- The List of priors for coefficients.
+    """
+
+    def __init__(self, n, orders_array, prior_coeffs=None):
+        self._Kernel_n = 1
+        self._n = n
+
+        if self._n < 1:
+            raise ValueError("n must be positive.")
+
+        orders = np.asarray(orders_array)
+        if orders.ndim != 1 or orders.size == 0:
+            raise ValueError("orders_array must be a non-empty 1D array.")
+        if not np.issubdtype(orders.dtype, np.integer) or np.any(orders < 0):
+            raise ValueError("Polynomial orders must be non-negative integers.")
+
+        self.orders = jnp.asarray(orders)
+        # Fixed Python integer powers avoid tracer-to-int conversions inside jit.
+        self._orders = tuple(int(power) for power in orders)
+        self.prior_coeffs = prior_coeffs
+
+        if prior_coeffs is not None and len(prior_coeffs) != len(self._orders):
+            raise ValueError("Supply one prior per entry of orders_array.")
+
+    def _feature(self, params: PolyFeatureParams, x):
+        value = jnp.zeros_like(x)
+        for j, power in enumerate(self._orders):
+            value += params.coeffs[j] * x**power
+        return value
+
+    @partial(jit, static_argnames=["self"])
+    def feature(self, params: PolyFeatureParams, x):
+        """Return the elementwise polynomial feature vector."""
+        return self._feature(params, x)
+
+    @partial(jit, static_argnames=["self"])
+    def covfn_train(self, params: PolyFeatureParams, x1, y1):
+        """Return a scalar covariance for two points of shape (n,)."""
+        feature_x = self._feature(params, x1)
+        feature_y = self._feature(params, y1)
+        return jnp.dot(feature_x, feature_y)
+
+    @partial(jit, static_argnames=['self'])
+    def log_prior(self, params : Params) -> jnp.float64:
+        """The log prior for the kernel parameters, which is the log prior for the coefficient."""
+        
+        sum_p = 0.0
+        for i in range(len(params.coeffs)):
+            sum_p += jnp.log(self.prior_coeffs[i].Prior_Possibility(coeffs[i]))
+        
+        return sum_p
+    
+    @partial(jit, static_argnames=['self'])
+    def log_prior_sampling(self, params : Params) -> jnp.float64:
+        """The log prior for sampling the kernel parameters, which is the sum of the log prior for each kernel, but with the log of the coefficients."""
+        
+        sum_p = 0.0
+        for i in range(len(params.coeffs)):
+            sum_p += jnp.log(self.prior_coeffs[i].Prior_Possibility(coeffs[i]))
+        
+        return sum_p
+    
+    def samples_make(self, key: jax.random.PRNGKey, shape : Union[int, Tuple[int, ...]] = ()) -> jnp.float64:
+        """Generate samples from the kernel."""
+        
+        keys = jax.random.split(key, len(self.prior_coeffs))
+        
+        p = []
+        for i in range(len(self.prior_coeffs)):
+            p.append(self.prior_coeffs[i].Prior_Gen(keys[i], shape))
+        
+        p0 = np.array(p[0])
+        for i in range(1, len(p)):
+            p0 = np.concatenate((p0, p[i]), axis=1)
+        
+        return p0
+
+    @partial(jit, static_argnames=["self"])
+    def covfn(self, params: PolyFeatureParams, *xy):
+        """Accept two point vectors or the original 2*n scalar coordinates."""
+
+        x1 = jnp.stack(xy[: self._n])
+        y1 = jnp.stack(xy[self._n :])
+        
+        feature_x = self._feature(params, x1)
+        feature_y = self._feature(params, y1)
+        
+        return jnp.dot(feature_x, feature_y)
+    
+class PolyFeatureKernel_nD_multi(PolyFeatureKernel):
+    """Automatic Differentiation Support for the Polynomial Feature kernel, only carries single order.
     
     
     """
@@ -4536,57 +4984,47 @@ class PolyKernel_nD_multi(PolyKernel):
         
         return f(params, order_array[0 : self._n], *xy)
     
-    # Should be (4*Xstar) * (4*Xstar)
     @partial(jit, static_argnames=['self', 'orderm'])
     def kernel_sameX_derivative(self, params : Params, X : jnp.ndarray, orderm : jnp.ndarray):
-        """Make the correlated derivative kernel for same X"""
+        """Calculate kernel for same X with derivatives for the first and second variable by jitting row by row"""
+        rows = []
         for i in range(len(orderm)):
+            cols = []
             for j in range(len(orderm[0])):
-                if j == 0:
-                    arrp = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][0][:], *(tuple(x) + tuple(y))))(X))(X)
-                else :
-                    z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][j][:], *(tuple(x) + tuple(y))))(X))(X)
-                    arrp = jnp.concatenate((arrp, z), axis=1)
-            if i == 0:
-                arr = jnp.array(arrp)
-            else:
-                arr = jnp.concatenate((arr, arrp), axis=0)
-        return arr
+                z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][j][:], *(tuple(x) + tuple(y))))(X))(X)
+                cols.append(z)
+            rows.append(cols)
+        return jnp.block(rows)
 
     @partial(jit, static_argnames=['self', 'order'])
     def kernel_diffX_derivative_1(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, order : jnp.ndarray):
-        """Make the correlated derivative kernel on first variable for X and Xstar"""
-        arr = vmap(lambda x: vmap(lambda y: self.derivative_kernel_1(params, order[0][:], *(tuple(x) + tuple(y))))(Xstar))(X)
-        for i in range(1, len(order)):
+        """Calculate kernel for different X with derivatives for the first variable by jitting row by row"""
+        rows = []
+        for i in range(len(order)):
             z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_1(params, order[i][:], *(tuple(x) + tuple(y))))(Xstar))(X)
-            arr = jnp.concatenate((arr, z), axis=1)
-        return arr
+            rows.append(z)
+        return jnp.concatenate(rows, axis=0)
     
-    # Should be X * (4*Xstar)
     @partial(jit, static_argnames=['self', 'order'])
     def kernel_diffX_derivative_2(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, order : jnp.ndarray):
-        """Make the correlated derivative kernel on second variable for X and Xstar"""
-        arr = vmap(lambda x: vmap(lambda y: self.derivative_kernel_2(params, order[0][:], *(tuple(x) + tuple(y))))(Xstar))(X)
-        for i in range(1, len(order)):
+        """Calculate kernel for different X with derivatives for the second variable by jitting column by column"""
+        cols = []
+        for i in range(len(order)):
             z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_2(params, order[i][:], *(tuple(x) + tuple(y))))(Xstar))(X)
-            arr = jnp.concatenate((arr, z), axis=1)
-        return arr
+            cols.append(z)
+        return jnp.concatenate(cols, axis=1)
     
     @partial(jit, static_argnames=['self', 'orderm'])
     def kernel_diffX_derivative(self, params : Params, X : jnp.ndarray, Xstar : jnp.ndarray, orderm : jnp.ndarray):
-        """Make the correlated derivative kernel on first and second variable for X and Xstar"""
+        """Calculate kernel for different X with derivatives for the first and second variable by jitting row by row"""
+        rows = []
         for i in range(len(orderm)):
+            cols = []
             for j in range(len(orderm[0])):
-                if j == 0:
-                    arrp = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][0][:], *(tuple(x) + tuple(y))))(Xstar))(X)
-                else :
-                    z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][j][:], *(tuple(x) + tuple(y))))(Xstar))(X)
-                    arrp = jnp.concatenate((arrp, z), axis=1)
-            if i == 0:
-                arr = jnp.array(arrp)
-            else:
-                arr = jnp.concatenate((arr, arrp), axis=0)
-        return arr
+                z = vmap(lambda x: vmap(lambda y: self.derivative_kernel_12(params, orderm[i][j][:], *(tuple(x) + tuple(y))))(Xstar))(X)
+                cols.append(z)
+            rows.append(cols)
+        return jnp.block(rows)
       
 @jit
 def Loss_function_kernel(coeff_param : jnp.ndarray, func: jnp.ndarray, y_diff : jnp.ndarray):
@@ -4675,6 +5113,10 @@ KERNEL_TO_PARAMS = {
     "RBFKernel_log_nD_multi": "RBFParams",
     "RQKernel": "RQParams",
     "RQKernel_nD_multi": "RQParams",
+    "SymmetricSingleKernel": "Params", 
+    "SymmetricSingleKernel_nD_multi": "Params", 
+    "SymmetricGeneralKernel": "Params",
+    "SymmetricGeneralKernel_nD_multi": "Params",  
     "multi_CSKernel": "multi_CS_Params",
     "multi_CSKernel_nD_multi": "multi_CS_Params",
     "multi_CSKernel_flexible": "multi_CS_flexible_Params",
@@ -4689,6 +5131,8 @@ KERNEL_TO_PARAMS = {
     "multi_prod_Kernel_nD_multi_dim_separate": "multi_Kernel_Params",
     "PolyKernel": "PolyParams",
     "PolyKernel_nD_multi": "PolyParams",
+    "PolyFeatureKernel": "PolyFeatureParams",
+    "PolyFeatureKernel_nD_multi": "PolyFeatureParams",
 }
 
 # _input_derivative for FixedNoiseKernel_cov, MaternKernel, RQKernel, multi_CPKernel, multi_CPKernel_flexible, multi_sum_Kernel, multi_sum_Kernel_dim_separate, multi_prod_Kernel, multi_prod_Kernel_dim_separate, PolyKernel should be updated
