@@ -9,11 +9,13 @@ This document outlines the correct execution sequence, script dependencies, and 
 These core calculation notebooks must be executed in a structured sequence. While Step 3, Step 4, and Step 5 are all structurally dependent on the completion of Step 2, they are independent of each other and can be run in any order (or in parallel) once Step 2 is finished.
 
 Execution Flow & Dependencies:
+
 - Step 1: Model Deviation Kernel Learning -> Step 2: Mean GP Training
 - From Step 2, you can run the following branches independently:
-  |---> Step 3: Low-Density Calculation
-  |---> Step 4 & 4_1: NSM & PNM Properties (Can run in parallel)
-  |---> Step 5: Crust-Core Transition Density
+  - Step 3: Low-Density Calculation
+  - Steps 4 & 4_1: NSM & PNM Properties (updated `_edit` notebooks; can run in parallel)
+  - Step 5: Crust-Core Transition Density
+- After BOTH updated Steps 4 and 4_1: Step 4_3 (updated `_edit` notebook) generates FIG. 6.
 
 1. 1_Model_Deviation_Kernel_Learning_Mercer_trainable_Lambda_optax.ipynb
    - Role: Optimizes and trains the model deviation kernel architecture (with trainable Lambda hyperparameters) first.
@@ -22,10 +24,12 @@ Execution Flow & Dependencies:
 3. 3_Low_Density_Parameters_Calculation_Mercer_optax.ipynb
    - Role: Computes and extracts the low-density physical parameters. (Depends on Step 2; Independent of Steps 4 & 5)
 4. Matter Properties Calculation
-   - 4_Neutron_Star_Matter_Properties_Calculation_Mercer_optax.ipynb
-     - Role: Evaluates the macroscopic properties of Neutron Star Matter (NSM). (Depends on Step 2; Independent of Steps 3 & 5)
-   - 4_1_Pure_Neutron_Matter_Mercer_optax.ipynb
-     - Role: Computes the properties of Pure Neutron Matter (PNM). (Depends on Step 2; Independent of Steps 3 & 5)
+   - `4_Neutron_Star_Matter_Properties_Calculation_Mercer_optax_edit.ipynb`
+     - Role: Evaluates NSM properties sample by sample from joint EOS and derivative samples, then fits GPs to the resulting quantities for the updated FIG. 6. (Depends on Step 2; Independent of Steps 3, 4_1 & 5)
+     - Previous version: `4_Neutron_Star_Matter_Properties_Calculation_Mercer_optax.ipynb`. Fitted separate GPs to the sampled beta-equilibrium asymmetry, energy per particle, and partial density derivative of the energy per particle along the equilibrium path. Used these GPs and their derivatives to calculate pressure and sound speed squared with first-order uncertainty propagation, neglecting some cross-derivative covariances.
+   - `4_1_Pure_Neutron_Matter_Mercer_optax_edit.ipynb`
+     - Role: Evaluates PNM properties sample by sample at fixed isospin asymmetry, then fits GPs to the resulting quantities for the updated FIG. 6. (Depends on Step 2; Independent of Steps 3, 4 & 5)
+     - Previous version: `4_1_Pure_Neutron_Matter_Mercer_optax.ipynb`. Obtained the energy per particle and its first and second density derivatives directly from the trained EOS GP at fixed isospin asymmetry equal to one, without sampling and additional GP fitting. Pressure followed from an exact linear transformation of the first density derivative, while the sound-speed ratio used first-order uncertainty propagation.
 5. 5_Crust_Core_Transition_Density_L_S_v_K_tau_Calculation_Mercer_optax.ipynb
    - Role: Calculates the final Crust-Core Transition Density regions. (Depends on Step 2; Independent of Steps 3 & 4)
 
@@ -46,8 +50,9 @@ The following notebooks are structurally dependent on the completion of the base
 
 This section maps each figure in the manuscript to its corresponding notebook. Use these scripts to reproduce or modify specific figures after their respective parent data calculations are completed.
 
-## Important Requirements & Notes:
-* FIG. 6 (4_3) Prerequisites: To generate FIG. 6, you must complete the calculations in BOTH 4_Neutron_Star_Matter_Properties_Calculation_Mercer_optax.ipynb (Step 4) AND 4_1_Pure_Neutron_Matter_Mercer_optax.ipynb (Step 4_1).
+### Important Requirements & Notes
+
+* FIG. 6 (4_3) Prerequisites: To generate the updated FIG. 6, complete BOTH `4_Neutron_Star_Matter_Properties_Calculation_Mercer_optax_edit.ipynb` (Step 4) AND `4_1_Pure_Neutron_Matter_Mercer_optax_edit.ipynb` (Step 4_1), then run `4_3_Neutron_Star_Matter_Properties_Figure_Mercer_optax_edit.ipynb`.
 * Performance Warning: The script for FIG. 4 & FIG. 5 (3_1) requires sampling and plotting a massive grid of data points. Please keep in mind that it may take a significant amount of time to run completely.
 
 * FIG. 1 - MCP_Figure.ipynb
@@ -55,9 +60,21 @@ This section maps each figure in the manuscript to its corresponding notebook. U
 * FIG. 3 - 1D_illustration_Figure_SNM_Mercer_Lambda_optax.ipynb (Independent 1D illustrative case)
 * FIG. 4 - 3_1_Low_Density_Parameters_Figure_Mercer_optax.ipynb (Requires Step 3 data)
 * FIG. 5 - 3_1_Low_Density_Parameters_Figure_Mercer_optax.ipynb (Requires Step 3 data)
-* FIG. 6 - 4_3_Neutron_Star_Matter_Properties_Figure_Mercer_optax.ipynb (Requires BOTH Step 4 and Step 4_1 data)
+* FIG. 6 - `4_3_Neutron_Star_Matter_Properties_Figure_Mercer_optax_edit.ipynb` (Requires outputs from BOTH updated Step 4 and Step 4_1 notebooks)
 * FIG. 7 - 5_1_Crust_Core_Transition_Density_L_S_v_K_tau_Calculation_Mercer_optax.ipynb (Requires Step 5 data)
 * FIG. 8 - 5_1_Crust_Core_Transition_Density_L_S_v_K_tau_Calculation_Mercer_optax.ipynb (Requires Step 5 data)
+
+### Updated FIG. 6 Method: Direct Sampling Followed by GP Fitting
+
+The three `_edit.ipynb` notebooks listed above form the updated FIG. 6 workflow. The calculation notebooks evaluate the observables sample by sample before fitting additional GPs for interpolation, replacing the original first-order uncertainty-propagation route for the derived observables.
+
+* NSM (Step 4): Jointly sample the energy per particle and its first and second partial derivatives with respect to density and isospin asymmetry, including the mixed derivative. Determine beta equilibrium for each sample and obtain the density derivative of its equilibrium asymmetry by implicit differentiation. Evaluate the pressure and sound speed squared sample by sample, and fit GPs to the sampled energy per particle, equilibrium asymmetry, pressure, and sound speed squared.
+* PNM (Step 4_1): At fixed isospin asymmetry equal to one, jointly sample the energy per particle and its first and second density derivatives. Evaluate the pressure and sound speed squared sample by sample, and fit GPs to the sampled energy per particle, pressure, and sound speed squared.
+* Plotting (Step 4_3): Use the fitted GP predictions from both updated calculation notebooks to plot the energy per particle, proton fraction, pressure, and sound speed squared. Obtain the NSM proton fraction from the equilibrium-asymmetry GP through the exact linear transformation. The plotted means and uncertainty bands are those of the fitted GPs, rather than the raw sample summaries.
+
+Previous plotting version: `4_3_Neutron_Star_Matter_Properties_Figure_Mercer_optax.ipynb`. Plotted the NSM and PNM outputs from the original calculation notebooks, including pressure and sound-speed uncertainties obtained through the propagation procedures described above.
+
+Use the updated NSM and PNM outputs together when regenerating FIG. 6. The versions without `_edit` are not additional prerequisites for the updated figure.
 
 ---
 

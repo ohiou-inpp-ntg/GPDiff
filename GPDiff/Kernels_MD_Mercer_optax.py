@@ -100,10 +100,11 @@ def make_Snu_any(nu: float, kv_factory):
     return S_nu
 
 def _is_half_integer_py(nu: float, atol: float = 1e-12) -> bool:
-    """Function for Matern kernel"""
+    """Function for Matern kernel"""   
     two = 2.0 * float(nu)
+    nearest = round(two)
     
-    return math.isclose(two, round(two), rel_tol=0.0, abs_tol=atol)
+    return (math.isclose(two, nearest, rel_tol=0.0, abs_tol=atol) and nearest % 2 != 0)
 
 class Kernel:
     
@@ -1272,12 +1273,7 @@ class dimension_specific_2D_polynomial_covariance_kernel(Kernel):
 
     phi(t) = (1, t**p_0, t**p_1, ...)
 
-    k(x, y)
-        = phi(x[n_0]).T
-          @ L(x[n_1])
-          @ diag(r_q(x[n_1], y[n_1]))
-          @ L(y[n_1]).T
-          @ phi(y[n_0])
+    k(x, y) = phi(x[n_0]).T @ L(x[n_1]) @ diag(r_q(x[n_1], y[n_1])) @ L(y[n_1]).T @ phi(y[n_0])
 
     Here n_1 = 1 - n_0.
 
@@ -4646,14 +4642,20 @@ class multi_CSKernel_flexible(Kernel):
         weight_list = jnp.exp(params.weight_list)
         smearing_list = jnp.exp(params.smearing_list)
         
+        seen = set()
         sum_p = 0.0
         for i in range(self._Kernel_n):
-            sum_p += self._kernels[i].log_prior(params.params_list[self.params_mapping[i]])
+            p_idx = self.params_mapping[i]
+            if p_idx not in seen:
+                sum_p += self._kernels[i].log_prior(params.params_list[self.params_mapping[p_idx]])
+                seen.add(p_idx)
         
         for i in range(len(self.prior_cent_points)):
-            sum_p += jnp.log(self.prior_cent_points.Prior_Possibility(params.cent_points_list[i]))
-            sum_p += jnp.log(self.prior_weight.Prior_Possibility(weight_list[i]))
-            sum_p += jnp.log(self.prior_smearing.Prior_Possibility(smearing_list[i]))
+            for j in range(self._n):
+                sum_p += jnp.log(self.prior_cent_points[i][j].Prior_Possibility(params.cent_points_list[i, j]))
+            sum_p += jnp.log(self.prior_weight[i].Prior_Possibility(weight_list[i]))
+            for j in range(self._n):
+                sum_p += jnp.log(self.prior_smearing[i][j].Prior_Possibility(smearing_list[i, j]))
             
         
         return sum_p
@@ -4665,38 +4667,60 @@ class multi_CSKernel_flexible(Kernel):
         weight_list = jnp.exp(params.weight_list)
         smearing_list = jnp.exp(params.smearing_list)
         
+        seen = set()
         sum_p = 0.0
         for i in range(self._Kernel_n):
-            sum_p += jnp.log(self._kernels[i].log_prior_sampling(params.params_list[self.params_mapping[i]]))
+            p_idx = self.params_mapping[i]
+            if p_idx not in seen:
+                sum_p += self._kernels[i].log_prior_sampling(params.params_list[self.params_mapping[p_idx]])
+                seen.add(p_idx)
         
         for i in range(len(self.prior_cent_points)):
-            sum_p += jnp.log(self.prior_cent_points.Prior_Possibility(params.cent_points_list[i]))
-            sum_p += jnp.log(self.prior_weight.Prior_Possibility(weight_list[i]))
-            sum_p += params.weight_list
-            sum_p += jnp.log(self.prior_smearing.Prior_Possibility(smearing_list[i]))
-            sum_p += params.smearing_list
+            for j in range(self._n):
+                sum_p += jnp.log(self.prior_cent_points[i][j].Prior_Possibility(params.cent_points_list[i, j]))
+            sum_p += jnp.log(self.prior_weight[i].Prior_Possibility(weight_list[i]))
+            sum_p += params.weight_list[i]
+            for j in range(self._n):
+                sum_p += jnp.log(self.prior_smearing[i][j].Prior_Possibility(smearing_list[i, j]))
+                sum_p += params.smearing_list[i, j]
 
             
         return sum_p
     
-    def samples_make(self, key: jax.random.PRNGKey, shape : Union[int, Tuple[int, ...]] = ()) -> jnp.float64:
-        """Generate samples from the kernel, which is the concatenation of the samples from each kernel and the samples from the cent points, weights and smearing."""
-        
-        keys = jax.random.split(key, self._Kernel_n + 3 * len(self.prior_cent_points))
-        
-        p0 = self._kernels[0].samples_make(keys[0], shape)
-        for i in range(1, self._Kernel_n):
-            p0 = jnp.concatenate((p0, self._kernels[i].samples_make(keys[i], shape)), axis=1)
-            
-        for i in range(len(self.prior_cent_points)):
-            p0 = jnp.concatenate((p0, self.prior_cent_points[i].Prior_Gen(keys[self._Kernel_n + i], shape)), axis=1)
-        
-        for i in range(len(self.prior_weight)):
-            p0 = jnp.concatenate((p0, jnp.log(self.prior_weight[i].Prior_Gen(keys[self._Kernel_n + len(self.prior_cent_points) + len(self.prior_smearing) + i], shape))), axis=1)
-            
-        for i in range(len(self.prior_smearing)):
-            p0 = jnp.concatenate((p0, jnp.log(self.prior_smearing[i].Prior_Gen(keys[self._Kernel_n  + len(self.prior_cent_points) + len(self.prior_weight) + i], shape))), axis=1)
-            
+    def samples_make(self, key: jax.random.PRNGKey, shape: Union[int, Tuple[int, ...]] = ()) -> jnp.float64:
+        """Generate samples for shared kernel parameters, centers, weights, and smearing."""
+
+        # Representative kernel for each params_list index.
+        mapping = list(self.params_mapping)
+        kernel_indices = [mapping.index(i) for i in range(max(mapping) + 1)]
+        n_params = len(kernel_indices)
+
+        n_cent = len(self.prior_cent_points)
+        n_weight = len(self.prior_weight)
+        n_smearing = len(self.prior_smearing)
+
+        keys = jax.random.split(key, n_params + self._n * n_cent + n_weight + self._n * n_smearing)
+
+        p0 = self._kernels[kernel_indices[0]].samples_make(keys[0], shape)
+        for i in range(1, n_params):
+            p0 = jnp.concatenate((p0, self._kernels[kernel_indices[i]].samples_make(keys[i], shape)), axis=1)
+
+        k = n_params
+
+        for i in range(n_cent):
+            for j in range(self._n):
+                p0 = jnp.concatenate((p0, self.prior_cent_points[i][j].Prior_Gen(keys[k], shape)),axis=1)
+                k += 1
+
+        for i in range(n_weight):
+            p0 = jnp.concatenate((p0, jnp.log(self.prior_weight[i].Prior_Gen(keys[k], shape))),axis=1)
+            k += 1
+
+        for i in range(n_smearing):
+            for j in range(self._n):
+                p0 = jnp.concatenate((p0, jnp.log(self.prior_smearing[i][j].Prior_Gen(keys[k], shape))),axis=1)
+                k += 1
+
         return p0
 
     @partial(jit, static_argnames=['self'])
@@ -5118,13 +5142,13 @@ class trainable_dimension_specific_2D_polynomial_covariance_kernel(Kernel):
     X is the common density grid, with shape (M,) or (M, 1).
     polynomial_order_array contains ALL basis orders, e.g. [0, 2].
     Training uses coefficient covariance blocks:
-        K_a[i, j] = L(X[i]) @ diag(r_q(X[i], X[j])) @ L(X[j]).T
+    K_a[i, j] = L(X[i]) @ diag(r_q(X[i], X[j])) @ L(X[j]).T
 
     S_delta is S_a, and epsilon_M is Sigma_MC_a (plus any chosen jitter).
     Both matrices have shape (N_basis*M, N_basis*M).
     coefficient_layout specifies their common coefficient-vector ordering:
-        'density_major': (a_0(n_0), a_2(n_0), a_0(n_1), a_2(n_1), ...)
-        'basis_major':   (a_0(all densities), a_2(all densities), ...)
+    'density_major': (a_0(n_0), a_2(n_0), a_0(n_1), a_2(n_1), ...)
+    'basis_major':   (a_0(all densities), a_2(all densities), ...)
     Basis indices follow polynomial_order_array exactly.
 
     EOS evaluation still accepts two-dimensional points:
@@ -6686,7 +6710,7 @@ class PolyKernel_nD_multi(PolyKernel):
 class PolyFeatureKernel(Kernel):
     """Polynomial-feature kernel. g(t) = sum_j coeffs[j] * t**orders[j]
     For vector inputs:
-        k(x, y) = sum_i g_p(x[i]) * g_p(y[i])
+    k(x, y) = sum_i g_p(x[i]) * g_p(y[i])
     """
     
     """State instance variables

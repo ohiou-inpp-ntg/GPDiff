@@ -620,7 +620,7 @@
 
     
 <span class="n">PolyParams</span><span class="o">.</span><span class="n">register</span><span class="p">()</span>
-    
+
 <div class="viewcode-block" id="initialize_PolyParams">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.initialize_PolyParams">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">initialize_PolyParams</span><span class="p">(</span><span class="n">n_value</span> <span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PolyParams</span><span class="p">:</span>
@@ -629,6 +629,67 @@
     <span class="n">logcoeff</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n_value</span><span class="p">)</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span>
     
     <span class="k">return</span> <span class="n">PolyParams</span><span class="p">(</span><span class="n">logcoeff</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="PolyFeatureParams">
+<a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.PolyFeatureParams">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PolyFeatureParams</span><span class="p">(</span><span class="n">Params</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Parameters for k_g(x, x&#39;) = g(x) * g(x&#39;).</span>
+
+<span class="sd">    coeffs[j] is the signed coefficient of x**j,</span>
+<span class="sd">    including coeffs[0] for the constant term.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">coeffs</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">coeffs</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">coeffs</span> <span class="o">=</span> <span class="n">coeffs</span>
+        <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="n">_field_names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
+
+<div class="viewcode-block" id="PolyFeatureParams.process_unit">
+<a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.PolyFeatureParams.process_unit">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the polynomial coefficients.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">coeffs</span></div>
+
+
+<div class="viewcode-block" id="PolyFeatureParams.save_Params">
+<a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.PolyFeatureParams.save_Params">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="s2">&quot;model&quot;</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the polynomial coefficients.&quot;&quot;&quot;</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_coeffs.npy&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">coeffs</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="PolyFeatureParams.load_Params">
+<a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.PolyFeatureParams.load_Params">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="s2">&quot;model&quot;</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Load the polynomial coefficients.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">coeffs</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">_coeffs.npy&quot;</span><span class="p">,</span> <span class="n">allow_pickle</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="PolyFeatureParams.print_Params">
+<a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.PolyFeatureParams.print_Params">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Polynomial coefficients [a_0, ..., a_p] = </span><span class="si">{</span><span class="n">fmt_arr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">coeffs</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+</div>
+
+
+<span class="n">PolyFeatureParams</span><span class="o">.</span><span class="n">register</span><span class="p">()</span>
+
+<div class="viewcode-block" id="initialize_PolyFeatureParams">
+<a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.initialize_PolyFeatureParams">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">initialize_PolyFeatureParams</span><span class="p">(</span>
+    <span class="n">order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PolyFeatureParams</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize with g(delta) = 1.&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">order</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;order must be non-negative.&quot;</span><span class="p">)</span>
+
+    <span class="n">coeffs</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">order</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">jnp</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="n">coeffs</span> <span class="o">=</span> <span class="n">coeffs</span><span class="o">.</span><span class="n">at</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">PolyFeatureParams</span><span class="p">(</span><span class="n">coeffs</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Trainable_multi_Kernel_Params">
@@ -711,6 +772,69 @@
 
 
 <span class="n">Trainable_multi_Kernel_Params</span><span class="o">.</span><span class="n">register</span><span class="p">()</span>
+
+<div class="viewcode-block" id="Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params">
+<a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params</span><span class="p">(</span><span class="n">PyTreeNode</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Only the trainable correlation-kernel parameters, in r_q order.&quot;&quot;&quot;</span>
+
+    <span class="n">params_list</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="s1">&#39;Params&#39;</span><span class="p">,</span> <span class="s1">&#39;multi_Kernel_Params&#39;</span><span class="p">]]</span>
+    <span class="n">_field_names</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">params_list</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">params_list</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="n">_field_names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
+
+<div class="viewcode-block" id="Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params.process_unit">
+<a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params.process_unit">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the physical parameters for each correlation kernel.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">params</span><span class="o">.</span><span class="n">process_unit</span><span class="p">()</span> <span class="k">for</span> <span class="n">params</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params.save_Params">
+<a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params.save_Params">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="s1">&#39;model&#39;</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Save the trainable correlation-kernel parameters.&quot;&quot;&quot;</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">save_Params</span><span class="p">(</span><span class="n">filename</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">&quot;_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">th&quot;</span><span class="p">)</span>
+        <span class="k">return</span></div>
+
+
+<div class="viewcode-block" id="Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params.load_Params">
+<a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params.load_Params">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="s1">&#39;model&#39;</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Load the trainable correlation-kernel parameters.&quot;&quot;&quot;</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">load_Params</span><span class="p">(</span><span class="n">filename</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">&quot;_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">th&quot;</span><span class="p">)</span>
+        <span class="k">return</span></div>
+
+
+<div class="viewcode-block" id="Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params.print_Params">
+<a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params.print_Params">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">print_Params</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">)):</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">th Correlation Kernel&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">params_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">print_Params</span><span class="p">()</span>
+        <span class="k">return</span></div>
+
+
+<div class="viewcode-block" id="Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params.tree_flatten">
+<a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params.tree_flatten">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tree_flatten</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_field_names</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_field_names</span></div>
+
+
+<div class="viewcode-block" id="Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params.tree_unflatten">
+<a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params.tree_unflatten">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tree_unflatten</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">aux_data</span><span class="p">,</span> <span class="n">children</span><span class="p">)))</span></div>
+</div>
+
+
+<span class="n">Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params</span><span class="o">.</span><span class="n">register</span><span class="p">()</span>
 
 <div class="viewcode-block" id="multi_Kernel_Params">
 <a class="viewcode-back" href="../../module.html#GPDiff.ParamsSet.multi_Kernel_Params">[docs]</a>
@@ -971,7 +1095,9 @@
     <span class="s2">&quot;RBFParams&quot;</span><span class="p">:</span> <span class="n">RBFParams</span><span class="p">,</span>
     <span class="s2">&quot;RQParams&quot;</span><span class="p">:</span> <span class="n">RQParams</span><span class="p">,</span>
     <span class="s2">&quot;PolyParams&quot;</span><span class="p">:</span> <span class="n">PolyParams</span><span class="p">,</span>
+    <span class="s2">&quot;PolyFeatureParams&quot;</span><span class="p">:</span> <span class="n">PolyFeatureParams</span><span class="p">,</span>
     <span class="s2">&quot;Trainable_multi_Kernel_Params&quot;</span><span class="p">:</span> <span class="n">Trainable_multi_Kernel_Params</span><span class="p">,</span>
+    <span class="s2">&quot;Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params&quot;</span><span class="p">:</span> <span class="n">Trainable_dimension_specific_2D_polynomial_covariance_kernel_Params</span><span class="p">,</span>
     <span class="s2">&quot;multi_Kernel_Params&quot;</span><span class="p">:</span> <span class="n">multi_Kernel_Params</span><span class="p">,</span>
     <span class="s2">&quot;multi_CS_Params&quot;</span><span class="p">:</span> <span class="n">multi_CS_Params</span><span class="p">,</span>
     <span class="s2">&quot;multi_CS_flexible_Params&quot;</span><span class="p">:</span> <span class="n">multi_CS_flexible_Params</span>
